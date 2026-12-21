@@ -31,6 +31,79 @@ var moving=false
 var slide=0.0
 var last_ms=0
 var subpixel=0.
+var orders=[]
+var payment_busy=false
+var method=""
+var checkout_open=false
+var recovery_done=false
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_RESUMED and checkout_open:
+		checkout_open=false
+		check_order.call_deferred()
+func check_order():
+	if a.data.has("razor_order"):pay("check",a.data.razor_order.id)
+func confirm_order():
+	if not chosen.get("checkout",false):
+		buy(chosen.sku)
+		return
+	if payment_busy or busy:return
+	if not connected or not a.data.get("test_wallet",false):
+		a.toast("Sync the test wallet first")
+		return
+	if a.data.has("razor_order"):
+		var previous=a.data.razor_order
+		if previous.sku!=chosen.sku:
+			a.toast("Check your previous test order in History")
+			return
+		pay("create" if previous.get("creating",false) else "resume",previous.id)
+		return
+	var id=Crypto.new().generate_random_bytes(16).hex_encode()
+	a.data.razor_order={id=id,sku=chosen.sku,creating=true}
+	if not a.save():
+		a.data.erase("razor_order")
+		a.toast("Cannot save test order")
+		return
+	pay("create",id)
+func pay(action,id):
+	if payment_busy or busy or not a.session or not a.data.get("test_wallet",false):return
+	var body={action=action,id=id}
+	if action=="create":body.sku=a.data.razor_order.sku
+	method=action
+	payment_busy=true
+	busy=true
+	var err=request.request(a.session.URL+"payment",["Content-Type: application/json","Authorization: Bearer "+a.session.access],HTTPClient.METHOD_POST,JSON.stringify(body))
+	if err!=OK:
+		payment_busy=false
+		offline()
+func payment_response(result,code,body):
+	payment_busy=false
+	var d=JSON.parse_string(body.get_string_from_utf8()) if result==HTTPRequest.RESULT_SUCCESS else null
+	if code!=200 or not d is Dictionary or not d.has("status"):
+		if code==404 and method=="check" and a.data.get("razor_order",{}).get("creating",false):
+			a.data.erase("razor_order")
+			a.save()
+		a.toast("Test order unverified • Sync to retry")
+		return
+	var status=str(d.status)
+	if status in ["creating","pending"]:
+		if a.data.has("razor_order"):a.data.razor_order.creating=status=="creating"
+	else:a.data.erase("razor_order")
+	a.save()
+	if a.history.back()=="Order" and chosen.get("checkout",false) and status!="creating":
+		a.history.pop_back()
+		a.show_page()
+	if method in ["create","resume"] and d.has("ticket") and status=="pending":
+		checkout_open=OS.shell_open(a.session.URL+"checkout#"+d.ticket)==OK
+		if not checkout_open:a.toast("Browser unavailable • use History")
+	else:a.toast("TEST MODE • "+status.replace("_"," ").to_upper())
+	sync()
+func refresh():
+	if a.data.has("razor_order") and a.data.get("test_wallet",false) and connected:check_order()
+	else:sync()
+func resume_order(o):
+	a.data.razor_order={id=o.id,sku=o.sku,creating=o.status=="creating"}
+	a.save()
+	pay("resume",o.id)
 func _ready():
 	a=get_parent()
 	stock=JSON.parse_string(FileAccess.get_file_as_string("res://stock.json"))
@@ -61,6 +134,7 @@ func apply(d):
 	a.data.test_wallet=d.get("test_wallet",false)
 	wallet.skins=wallet.skins.map(func(x):return int(x))
 	logs=d.history
+	orders=d.get("orders",[])
 	end_ms=Time.get_ticks_msec()+int((d.expires-d.now)*1000)
 	connected=true
 	a.data.coins=int(wallet.coins)
@@ -76,6 +150,9 @@ func apply(d):
 	a.data.used=wallet.used.map(func(x):return int(x.substr(4)))
 func received(result,code,_headers,body):
 	busy=false
+	if payment_busy:
+		payment_response(result,code,body)
+		return
 	if result!=HTTPRequest.RESULT_SUCCESS or code in [401,429] or code>=500:
 		offline()
 		return
@@ -102,6 +179,17 @@ func received(result,code,_headers,body):
 		a.sound("pick")
 	elif n=="Confirm" and sku.begins_with("level"):a.history.pop_back()
 	if n in PAGES+["Home","Confirm","Season","Quests"]+R.NAMES and n!="Reveal":a.show_page()
+	if not recovery_done and a.data.get("test_wallet",false) and d.has("orders"):
+		recovery_done=true
+		if not a.data.has("razor_order"):
+			for o in orders:
+				if o.status in ["creating","pending"]:
+					a.data.razor_order={id=o.id,sku=o.sku,creating=o.status=="creating"}
+					a.save()
+					break
+		if a.data.has("razor_order"):
+			check_order.call_deferred()
+			return
 	if mode_queue.size():record(mode_queue.pop_front())
 func record(i):
 	if not a.session or a.data.used.has(i):return
@@ -136,6 +224,7 @@ func set_tab(i):
 	a.show_page()
 func price(x):
 	if x.get("disabled",false):return "UNAVAILABLE"
+	if x.get("checkout",false):return "TEST • INR %.2f"%(x.paise/100.)
 	if x.cost==0:return "FREE"
 	return "%d %s"%[x.cost,x.get("currency","gems").to_upper()]
 func detail(x):
@@ -146,7 +235,7 @@ func detail(x):
 	if x.has("box"):return "%d Coins  •  100%%"%x.coins
 	if x.sku=="avatar":return "Profile cosmetic"
 	if x.has("coins"):return "Instant coin exchange"
-	return "Payments disabled"
+	return "TEST MODE • Razorpay" if x.get("checkout",false) and not x.get("disabled",false) else "Payments disabled"
 func status(x):
 	if x.get("disabled",false):return "UNAVAILABLE"
 	if x.has("hero") and wallet.get("power",[0,0,0,0,0])[int(x.hero)]>0:return "BRAWLER OWNED"
@@ -203,7 +292,7 @@ func list():
 	scroll.set_deferred("scroll_horizontal",offset)
 	if items.is_empty():a.label(a.page,"Sync with NOVA ID for today’s offers",80,302,1120,80,33)
 	timer=a.label(a.page,"",28,637,922,57,21,"ffeaab")
-	a.button("SYNC",1026,636,211,57,a.mint,sync,22)
+	a.button("SYNC",1026,636,211,57,a.mint,refresh,22)
 func inspect(x):
 	if is_instance_valid(scroll):offset=scroll.scroll_horizontal
 	chosen=x
@@ -247,9 +336,9 @@ func order():
 	a.label(b,x.title,316,53,526,63,40,"ffffff",true)
 	a.label(b,detail(x),310,136,538,50,25)
 	a.label(b,"Cost  •  "+price(x),311,202,535,59,29,"ffe166")
-	a.label(b,"Fixed contents • No random drops" if x.has("box") else ("Once per UTC day" if x.has("daily") else "NOVA ID purchase"),304,270,546,44,22)
+	a.label(b,"TEST MODE • Opens Razorpay in browser" if x.get("checkout",false) else "Fixed contents • No random drops" if x.has("box") else ("Once per UTC day" if x.has("daily") else "NOVA ID purchase"),304,270,546,44,22)
 	a.button("CANCEL",531,484,216,68,a.violet,a.back,22)
-	a.button("CONFIRM",774,484,244,68,a.mint,buy.bind(x.sku),24)
+	a.button("CONFIRM",774,484,244,68,a.mint,confirm_order,24)
 func reveal():
 	crate=preload("res://crate.gd").new()
 	a.add_child(crate)
@@ -268,12 +357,18 @@ func ledger():
 	var s=a.place(ScrollContainer.new(),a.page,115,152,1050,490)
 	s.mouse_filter=Control.MOUSE_FILTER_STOP
 	var rows=a.place(Control.new(),s,0,0,1020,500)
-	rows.custom_minimum_size=Vector2(1010,logs.size()*65+20)
+	rows.custom_minimum_size=Vector2(1010,(logs.size()+orders.size())*65+20)
+	for j in orders.size():
+		var o=orders[j]
+		a.label(rows,"TEST MODE  /  %s  /  %s  /  %s"%[o.sku,o.id.left(8),o.status],0,j*65,730,58,22)
+		if o.status in ["pending","creating"]:
+			var action=a.button("RESUME",755,6+j*65,215,47,a.cyan,resume_order.bind(o),19)
+			action.reparent(rows,false)
 	for i in logs.size():
 		var e=logs[i]
 		var date=Time.get_datetime_string_from_unix_time(int(e.at),true)
-		a.label(rows,"%s UTC   /   %s   /   %+d Coins   %+d Gems"%[date,e.sku,e.coins,e.gems],0,i*65,1000,61,22)
-	if logs.is_empty():a.label(a.page,"No transactions yet",0,274,1280,82,32)
+		a.label(rows,"%s UTC   /   %s   /   %+d Coins   %+d Gems"%[date,e.sku,e.coins,e.gems],0,(i+orders.size())*65,1000,61,22)
+	if logs.is_empty() and orders.is_empty():a.label(a.page,"No transactions yet",0,274,1280,82,32)
 	a.label(a.page,("TEST WALLET • " if a.data.get("test_wallet",false) else "Last 50 transactions • ")+(("Legacy pending review • %d Coins, %d Gems"%[a.data.legacy_coins,a.data.legacy_gems]) if a.data.get("review",false) else "NOVA ID"),100,650,1080,45,20)
 func route(e):
 	if not is_instance_valid(scroll):return false
@@ -311,7 +406,7 @@ func route(e):
 func _process(dt):
 	if is_instance_valid(timer):
 		var t=maxi(0,int((end_ms-Time.get_ticks_msec())/1000.))
-		timer.text="Syncing…" if busy else ("Offline • Sync required" if not connected else ("Offers reset in %02d:%02d:%02d UTC"%[t/3600,t/60%60,t%60] if tab<2 else "Swipe to browse  •  "+("Payments disabled" if tab==4 else "Cosmetic and fixed rewards only")))
+		timer.text="Syncing…" if busy else ("Offline • Sync required" if not connected else ("Offers reset in %02d:%02d:%02d UTC"%[t/3600,t/60%60,t%60] if tab<2 else "Swipe to browse  •  "+(("TEST MODE • No real funds" if stock.any(func(x):return x.has("paise")) else "Payments disabled") if tab==4 else "Cosmetic and fixed rewards only")))
 		if t==0 and connected and not busy:sync()
 	if finger!=-1 or not is_instance_valid(scroll) or abs(slide)<5:return
 	subpixel+=slide*dt

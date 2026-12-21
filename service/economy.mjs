@@ -1,7 +1,6 @@
 // Only server definitions enter the ledger. UTC day is part of every expiring SKU.
 const prices=[29,79,79,199,149], unlock=[0,29,79,149,199], levels=[20,50,100,200,350,500,800,1250,1875,2800];
 const names=["Golden PIP","Inferno TITAN","Cyber VOLT","Galaxy SHADOW","Angel MEDIX"];
-const packs=[30,80,170,360,950,2000];
 export function catalog(day){
   const items=[];
   const put=(sku,tab,title,art,cost,extra={})=>items.push({sku,tab,title,art,cost,...extra});
@@ -14,7 +13,6 @@ export function catalog(day){
   prices.forEach((cost,k)=>put("skin"+k,2,names[k],"skin"+k,cost,{skin:k}));
   [19,49,99].forEach((cost,k)=>put("box"+k,3,["Nova Box","Ultra Box","Legend Box"][k],"box"+k,cost,{coins:[300,950,2100][k],box:k}));
   [150,500,1200,2600,6000,13000].forEach((coins,k)=>put("coins"+k,4,coins+" Coins","coin",[10,30,60,120,250,500][k],{coins}));
-  packs.forEach(gems=>put("gems"+gems,4,gems+" Gems","gem",0,{disabled:true}));
   put("avatar",2,"Dusk Avatar","ghost",250,{currency:"coins"});
   return items;
 }

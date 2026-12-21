@@ -14,7 +14,7 @@ async function req(op,data={},access=""){
  if(r.status>=500 && obj.error!=="sender_unavailable")throw Error(obj.error);
  return obj;
 }
-import {reconcile,RazorpayTest} from './sandbox.mjs';
+import {RazorpayTest} from './sandbox.mjs';
 import {economy,initial} from './economy.mjs';
 try{
  db=await mf.getD1Database("DB");
@@ -87,13 +87,4 @@ try{
  assert.equal((await req("wallet",{},key)).wallet.skins.length,5);
  console.log("PASS concurrent CAS, isolation, six exchanges, unlocks, upgrades, five skins/equip/recovery, three fixed boxes");
  assert.throws(()=>new RazorpayTest("live","x"));
- await db.exec("INSERT INTO brawl_orders VALUES ('1','a','gems30','pending','order_1',0),('2','a','gems30','pending','order_2',0)");
- const before=(await wallet()).wallet.gems;
- const rec=(status,amount=2900,id="1")=>reconcile(db,"a",id,{verify:async()=>({id:"pay_test",currency:"INR",amount,status,captured:true,order_id:"order_"+id})});
- for(const st of ["pending","cancelled","failed"])await rec(st);
- await assert.rejects(rec("captured",1));assert.equal((await wallet()).wallet.gems,before);
- await rec("captured");await rec("captured");await assert.rejects(rec("captured",2900,"2"));
- assert.equal((await wallet()).wallet.gems,before+30);
- await rec("refunded");await rec("refunded");assert.equal((await wallet()).wallet.gems,before);
- console.log("PASS isolated provider fixtures only: pending/cancel/failure, invalid, capture, duplicate, refund");
 }finally{await mf.dispose()}

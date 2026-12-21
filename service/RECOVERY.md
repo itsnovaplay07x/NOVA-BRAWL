@@ -18,6 +18,8 @@ First wallet access initializes zero Coins, zero Gems and PIP at level 1. No aut
 
 ## Payments
 
+**Historical 0.3.0 notes.** For 0.3.1 use [the new eligibility and setup guide](../docs/phase31/README.md). The new Worker imports sandbox.mjs and requires the QA schema plus payments.sql. Payments remain disabled.
+
 The production endpoint denies all payment attempts. No checkout UI, credentials or provider webhook is enabled. The six pack sizes are catalog entries. INR values in sandbox.mjs are internal test proposals only. Prices must be approved and obtained from the selected provider before checkout.
 
 For the GitHub build, request written merchant eligibility for cosmetic virtual goods and non-redeemable currency, disclose box contents and age policy, and complete business, KYC, bank, support and refund requirements. Verify permitted distribution channels and UPI Intent availability. Razorpay's terms restrict gaming categories. Do not assume acceptance. Check [terms](https://razorpay.com/terms/), [pricing](https://razorpay.com/pricing/), [UPI](https://razorpay.com/docs/payments/payment-methods/upi/) and [Android integration](https://razorpay.com/docs/payments/payment-gateway/android-integration/standard/integration-steps/). Advertised standard pricing is 2% plus applicable GST, subject to merchant terms and payment method.

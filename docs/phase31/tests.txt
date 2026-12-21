@@ -1,0 +1,45 @@
+PASS test-key gate, backend catalog, cross-account and tamper rejection, order replay, ticket, pending recovery, interruption
+PASS HMAC callback, raw webhook integrity, captured-only verification, amount/currency/order checks, concurrent callbacks, duplicate events, single credit
+PASS refunds, cancellation, failure, status recovery, full lost dispute and production isolation. Local fixtures only.
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS QA product selection, TEST MODE, confirmation and pending order saved
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+intercepted provider request
+intercepted provider request
+PASS new Godot process restored pending order, rechecked provider fixture, no credit
+PASS auth, zero start, tampering, disabled payments, UTC gift, replay, insufficient
+PASS QA opening 10000 Gems, 0 Coins, one grant, production exclusion, purchase persistence and session isolation
+PASS concurrent CAS, isolation, six exchanges, unlocks, upgrades, five skins/equip/recovery, three fixed boxes
+PASS cooldown 59/60 seconds and daily cap 270/271
+PASS D1 registration, returning account, isolated accounts, expiry, 5 tries, replacement, atomic replay, rotation/retry, logout, deletion and throttling
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+4 drags, size, alpha, floating, profile restart & isolation OK
+3 touch indices, manual, Super, cancel, tap, pause OK
+Gem Battle winner 1 score [0, 15] duration 58s / CPU 351ms
+nodes 133 orphans 0.0 static bytes 49348448
+Solo Survival winner 2 score [0, 0] duration 12s / CPU 105ms
+nodes 133 orphans 0.0 static bytes 48987446
+Duo Survival winner 1 score [0, 0] duration 24s / CPU 176ms
+nodes 133 orphans 0.0 static bytes 49197150
+Battle Ball winner 0 score [2, 1] duration 45s / CPU 260ms
+nodes 133 orphans 0.0 static bytes 49004674
+Vault Raid winner 0 score [17950, 0] duration 77s / CPU 394ms
+nodes 133 orphans 0.0 static bytes 49001638
+Knockout winner 0 score [2, 0] duration 16s / CPU 102ms
+nodes 133 orphans 0.0 static bytes 48999880
+Control Zone winner 1 score [54.400000000001, 100.0] duration 52s / CPU 350ms
+nodes 133 orphans 0.0 static bytes 49000744
+Bounty Hunt winner 0 score [131, 118] duration 150s / CPU 859ms
+nodes 133 orphans 0.0 static bytes 49260056
+Battle flow OK
+Continuous playback OK
+Touch routing OK
+Gate and migration OK
+PASS input, rotation, ten abilities, level fixtures, favorites and profile isolation
+Navigation OK
+Reload OK
+PASS cooldown 59/60 seconds and daily cap 270/271
+PASS D1 registration, returning account, isolated accounts, expiry, 5 tries, replacement, atomic replay, rotation/retry, logout, deletion and throttling
