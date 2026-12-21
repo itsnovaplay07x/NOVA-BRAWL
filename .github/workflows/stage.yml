@@ -1,0 +1,30 @@
+name: Stage verified Phase 1 APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/stage.yml']
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify existing binary and attach only to the unpublished draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/releases/490709109"
+          gh api "$api" | jq -e '.draft and .tag_name=="v0.1.0" and (.assets|length)==0'
+          file=NOVA-BRAWL.apk
+          echo "a61ec10d6fddfbd14a9e2bdca3b4af22ad9fff45967b74a02ce9a6e9248b26b5  $file" > expected
+          for url in https://files.catbox.moe/hcdu6y.apk https://litter.catbox.moe/h7tt05.apk; do
+            if curl --max-time 100 -fsSL "$url" -o "$file" && sha256sum -c expected; then break; fi
+          done
+          sha256sum -c expected
+          gh api "$api" | jq -e '.draft and .tag_name=="v0.1.0"'
+          gh release upload v0.1.0 "$file" -R "$GITHUB_REPOSITORY"
+          gh release download v0.1.0 --pattern "$file" -R "$GITHUB_REPOSITORY" --dir downloaded
+          cmp "$file" "downloaded/$file"
