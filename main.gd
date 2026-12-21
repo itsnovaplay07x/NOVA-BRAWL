@@ -32,12 +32,15 @@ var notice
 var edit
 var test=OS.is_debug_build() and OS.get_cmdline_user_args().has("test")
 var config=ConfigFile.new()
+signal account_requested
+var profile_path="user://nova.cfg"
 func save():
 	config.set_value("lobby","v1",data)
-	config.save("user://nova.cfg")
+	if config.save(profile_path+".new")==OK:
+		DirAccess.rename_absolute(profile_path+".new",profile_path)
 func _ready():
 	get_tree().quit_on_go_back=false
-	if config.load("user://nova.cfg")==OK:data.merge(config.get_value("lobby","v1",{}),true)
+	if config.load(profile_path)==OK:data.merge(config.get_value("lobby","v1",{}),true)
 	var layer:CanvasLayer
 	var bg=MeshInstance3D.new()
 	bg.name="Backdrop"
@@ -327,6 +330,7 @@ func details(n):
 			label(b,"Drag Pip to rotate",0,228,367,45,24)
 			button("SELECT",927,472,242,77,mint,select_pip)
 		"Settings":
+			if account_requested.has_connections():button("NOVA ID",1030,35,203,63,violet,account_requested.emit,25)
 			tile(192,131,896,530,navy)
 			for i in 2:
 				var key=["music","sound"][i]

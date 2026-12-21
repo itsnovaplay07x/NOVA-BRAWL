@@ -34,3 +34,7 @@ Install on Android using adb install -r Nova.apk, test physical cutouts and gest
 The v0.1.0 binary comes from original commit 417e16c. Its SHA-256 is `a61ec10d6fddfbd14a9e2bdca3b4af22ad9fff45967b74a02ce9a6e9248b26b5`. Keep the asset name `NOVA-BRAWL.apk`. Mark the approved stable release as latest when publishing. The anonymous download verification workflow runs on publication.
 
 Keep `games.novabrawl.lobby`, the existing certificate, and the user://nova.cfg lobby/v1 schema. Increment versionCode over the previous release. Migrate existing saves before changing fields. Test an in-place upgrade without uninstalling and compare profile, progression, mode, balances and settings before approval.
+
+## 0.1.1 candidate
+
+Start with [NOVA ID operations](service/README.md). The lobby now requires email verification. No guest mode is available. Run ANDROID_HOME set to your Android SDK and execute `bash native/prepare.sh` before the Android export to package the Android Keystore bridge. This step modifies the local Godot Android template and saves the original in base.apk. Use an isolated build environment. Run gate_test.gd in a separate empty XDG_DATA_HOME. Releases require explicit approval.

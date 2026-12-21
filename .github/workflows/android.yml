@@ -2,7 +2,7 @@ name: Android
 on:
   workflow_dispatch:
   push:
-    tags: ['v*', '!v0.1.0']
+    tags: ['v*', '!v0.1.0', '!v0.1.1']
 permissions:
   contents: write
 jobs:
@@ -35,6 +35,11 @@ jobs:
           grep -q 'Reload OK' /tmp/reload
           timeout 60 godot --headless -s input_test.gd | tee /tmp/touch
           grep -q "Touch routing OK" /tmp/touch
+          export XDG_DATA_HOME=$(mktemp -d)
+          timeout 60 godot --headless -s gate_test.gd | tee /tmp/gate
+          grep -q "Gate and migration OK" /tmp/gate
+      - name: Package Android vault
+        run: bash native/prepare.sh
       - name: Sign and verify
         env:
           SIGNING_KEY: ${{ secrets.NOVA_KEYSTORE_BASE64 }}
