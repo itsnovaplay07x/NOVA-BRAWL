@@ -1,5 +1,7 @@
 # NOVA BRAWL 0.3.0 • Shop and wallet
 
+
+[Economy correction checks](correction-tests.txt) • Daily Drop grants 25 Coins only. The isolated QA wallet has a one-time opening entry and separate history.
 Android testing candidate, versionCode 6. Public stable remains 0.2.0. Desktop captures at 1280 × 720 use isolated local D1 fixtures. The large balances in box and history captures are disposable test data. No real or merchant sandbox payments were attempted.
 
 ## Shop

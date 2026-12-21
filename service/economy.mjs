@@ -8,7 +8,7 @@ export function catalog(day){
   const i=1+day%4, j=day%5;
   put("duo."+day,0,names[i],"skin"+i,Math.floor((prices[i]+unlock[i])*.8),{hero:i,skin:i,original:prices[i]+unlock[i],daily:true});
   put("pair."+day,0,"Nova Twin Pack","box0",34,{coins:600,box:0,original:38,daily:true});
-  put("gift."+day,1,"Daily Drop","gift",0,{coins:25,gems:3,daily:true});
+  put("gift."+day,1,"Daily Drop","gift",0,{coins:25,box:3,daily:true});
   put("deal."+day,1,names[j],"skin"+j,Math.floor(prices[j]*.8),{skin:j,original:prices[j],daily:true});
   put("stash."+day,1,"Coin Stash","coin",24,{coins:500,original:30,daily:true});
   prices.forEach((cost,k)=>put("skin"+k,2,names[k],"skin"+k,cost,{skin:k}));
@@ -20,18 +20,23 @@ export function catalog(day){
 }
 export const initial=()=>({coins:0,gems:0,power:[1,0,0,0,0],skins:[],equipped:[],used:[],claims:[],daily:[],debt:0});
 export async function economy(db,uid,b,now,op){
+ // UID comes exclusively from the authenticated session. Clients cannot select a realm.
+ const test_wallet=!!await db.prepare("SELECT 1 FROM brawl_qa_slot WHERE uid=?").bind(uid).first();
+ const wallets=test_wallet?"brawl_qa_wallet":"brawl_wallet";
+ const ledger=test_wallet?"brawl_qa_log":"brawl_log";
  const q=(sql,...v)=>db.prepare(sql).bind(...v);
  const day=Math.floor(now/86400), items=catalog(day);
- await q("INSERT OR IGNORE INTO brawl_wallet(uid,state) VALUES(?,?)",uid,JSON.stringify(initial())).run();
- const row=await q("SELECT rev,state FROM brawl_wallet WHERE uid=?",uid).first();
+ if(!test_wallet)await q(`INSERT OR IGNORE INTO ${wallets}(uid,state) VALUES(?,?)`,uid,JSON.stringify(initial())).run();
+ const row=await q(`SELECT rev,state FROM ${wallets} WHERE uid=?`,uid).first();
+ if(!row)return {error:"wallet_unavailable"};
  const w=JSON.parse(row.state);
  if(w.day!==day){w.day=day;w.daily=[]}
- const snapshot=async()=>({now,expires:(day+1)*86400,items,wallet:w,revision:row.rev,history:(await q("SELECT tx,sku,at,coins,gems FROM brawl_log WHERE uid=? ORDER BY at DESC,rowid DESC LIMIT 50",uid).all()).results});
+ const snapshot=async()=>({test_wallet,now,expires:(day+1)*86400,items,wallet:w,revision:row.rev,history:(await q(`SELECT tx,sku,at,coins,gems FROM ${ledger} WHERE uid=? ORDER BY at DESC,rowid DESC LIMIT 50`,uid).all()).results});
  if(op==="wallet")return Object.keys(b).length?{error:"invalid"}:snapshot();
  if(op==="payment")return {error:"payments_disabled"};
  const {sku,nonce,revision}=b;
  if(Object.keys(b).length!==3||typeof sku!=="string"||typeof nonce!=="string"||!/^[a-f0-9]{32}$/.test(nonce)||!Number.isSafeInteger(revision))return {error:"invalid"};
- const previous=await q("SELECT sku FROM brawl_log WHERE uid=? AND nonce=?",uid,nonce).first();
+ const previous=await q(`SELECT sku FROM ${ledger} WHERE uid=? AND nonce=?`,uid,nonce).first();
  if(previous)return previous.sku===sku?{...await snapshot(),replayed:true}:{error:"duplicate"};
  if(revision!==row.rev)return {error:"stale"};
  const oldC=w.coins, oldG=w.gems;
@@ -44,7 +49,7 @@ export async function economy(db,uid,b,now,op){
   if(sku==="avatar" && w.claims.includes(sku))return {error:"owned"};
   if(w[item.currency||"gems"]<item.cost||w.debt && item.cost)return {error:"insufficient"};
   w[item.currency||"gems"]-=item.cost;
-  w.coins+=item.coins||0; w.gems+=item.gems||0;
+  w.coins+=item.coins||0;
   if(item.hero)w.power[item.hero]=1;
   if(item.skin!==undefined)w.skins.push(item.skin);
   if(item.daily)w.daily.push(sku);
@@ -67,11 +72,12 @@ export async function economy(db,uid,b,now,op){
   if(w.claims.includes(sku)||w.used.length<(sku==="season"?1:3))return {error:"locked"};
   w.claims.push(sku); w.coins+=sku==="season"?150:100;
  }else return {error:"expired"};
+ if(w.gems>oldG)throw Error("unexpected credit");
  const tx=crypto.randomUUID();
  // CAS and guarded insert are in one transactional D1 batch. A losing writer cannot append.
  const [change]=await db.batch([
-  q("UPDATE brawl_wallet SET state=?,rev=rev+1,marker=? WHERE uid=? AND rev=?",JSON.stringify(w),tx,uid,revision),
-  q("INSERT INTO brawl_log(tx,uid,nonce,sku,at,coins,gems) SELECT ?,uid,?,?,?,?,? FROM brawl_wallet WHERE uid=? AND marker=?",tx,nonce,sku,now,w.coins-oldC,w.gems-oldG,uid,tx)
+  q(`UPDATE ${wallets} SET state=?,rev=rev+1,marker=? WHERE uid=? AND rev=?`,JSON.stringify(w),tx,uid,revision),
+  q(`INSERT INTO ${ledger}(tx,uid,nonce,sku,at,coins,gems) SELECT ?,uid,?,?,?,?,? FROM ${wallets} WHERE uid=? AND marker=?`,tx,nonce,sku,now,w.coins-oldC,w.gems-oldG,uid,tx)
  ]);
  if(change.meta.changes!==1)return {error:"stale"};
  row.rev++;

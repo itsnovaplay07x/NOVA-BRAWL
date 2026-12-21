@@ -1,0 +1,30 @@
+PASS auth, zero start, tampering, disabled payments, UTC gift, replay, insufficient
+PASS QA opening 10000 Gems, 0 Coins, one grant, production exclusion, purchase persistence and session isolation
+PASS concurrent CAS, isolation, six exchanges, unlocks, upgrades, five skins/equip/recovery, three fixed boxes
+PASS isolated provider fixtures only: pending/cancel/failure, invalid, capture, duplicate, refund
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS HTTP Godot + isolated Worker/D1: session, wallet, gift, insufficient
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+4 drags, size, alpha, floating, profile restart & isolation OK
+3 touch indices, manual, Super, cancel, tap, pause OK
+Gem Battle winner 1 score [0, 15] duration 58s / CPU 615ms
+nodes 133 orphans 0.0 static bytes 49200769
+Solo Survival winner 2 score [0, 0] duration 12s / CPU 154ms
+nodes 133 orphans 0.0 static bytes 49362661
+Duo Survival winner 1 score [0, 0] duration 24s / CPU 229ms
+nodes 133 orphans 0.0 static bytes 49349761
+Battle Ball winner 0 score [2, 1] duration 45s / CPU 340ms
+nodes 133 orphans 0.0 static bytes 49470167
+Vault Raid winner 0 score [17950, 0] duration 77s / CPU 682ms
+nodes 133 orphans 0.0 static bytes 48940457
+Knockout winner 0 score [2, 0] duration 16s / CPU 477ms
+nodes 133 orphans 0.0 static bytes 48951879
+Control Zone winner 1 score [54.400000000001, 100.0] duration 52s / CPU 752ms
+nodes 133 orphans 0.0 static bytes 48952743
+Bounty Hunt winner 0 score [131, 118] duration 150s / CPU 1904ms
+nodes 133 orphans 0.0 static bytes 49212055
+Battle flow OK
+Navigation OK
+Reload OK

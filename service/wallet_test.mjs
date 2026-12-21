@@ -18,7 +18,7 @@ import {reconcile,RazorpayTest} from './sandbox.mjs';
 import {economy,initial} from './economy.mjs';
 try{
  db=await mf.getD1Database("DB");
- for(const file of ["schema","economy","economy"])await db.exec(readFileSync(file+".sql","utf8").trim());
+ for(const file of ["schema","economy","economy","qa","qa_provision"])await db.exec(readFileSync(file+".sql","utf8").trim());
  const key=await h("fixture");
  await db.exec("INSERT INTO accounts VALUES ('a','a',0),('b','b',0)");
  await db.prepare("INSERT INTO sessions(sid,uid,game,access,expires,access_exp) VALUES('s','a','nova-brawl',?,?,?)").bind(await h("access",key),now+900,now+900).run();
@@ -32,13 +32,37 @@ try{
  const n=()=>crypto.randomUUID().replaceAll("-","");
  const day=Math.floor(now/86400), gift={sku:"gift."+day,nonce:n(),revision:0};
  assert.equal((await req("purchase",{...gift,now:1},key)).error,"invalid");
- assert.equal((await req("purchase",gift,key)).wallet.gems,3);
+ const drop=await req("purchase",gift,key);
+ assert.deepEqual([drop.wallet.coins,drop.wallet.gems,drop.history[0].coins,drop.history[0].gems],[25,0,25,0]);
+ assert.ok(drop.items.every(x=>!x.gems));
  assert.equal((await req("purchase",gift,key)).replayed,true);
  const buy=async(sku,revision,at=now)=>economy(db,"a",{sku,nonce:n(),revision:revision??(await wallet()).revision},at,"purchase");
  assert.equal((await buy(gift.sku)).error,"claimed");
  assert.equal((await buy("gift."+(day+1))).error,"expired");
  assert.equal((await buy("coins0")).error,"insufficient");
  console.log("PASS auth, zero start, tampering, disabled payments, UTC gift, replay, insufficient");
+ await db.exec("INSERT INTO qa_reservation VALUES (1,'trial')");
+ await db.exec("INSERT INTO accounts VALUES ('test-id','trial',123)");
+ const qa=await wallet("trial");
+ assert.equal(qa.test_wallet,true);
+ assert.deepEqual([qa.wallet.coins,qa.wallet.gems,qa.history.length,qa.history[0].gems],[0,10000,1,10000]);
+ await assert.rejects(db.exec("INSERT INTO brawl_qa_slot VALUES(1,'trial',124)"));
+ await assert.rejects(db.exec("INSERT INTO brawl_wallet(uid,state) VALUES('trial','{}')"));
+ await db.exec(readFileSync("qa_cleanup.sql","utf8").trim());
+ const qaKey=await h("qa-fixture");
+ await db.prepare("INSERT INTO sessions(sid,uid,game,access,expires,access_exp) VALUES('trial','trial','nova-brawl',?,?,?)").bind(await h("access",qaKey),now+900,now+900).run();
+ assert.equal((await req("wallet",{test_wallet:true},key)).error,"invalid");
+ let current=await req("wallet",{},qaKey);
+ for(const sku of ["skin0","level1.0","box0","coins0","level1.1"]){
+  current=await req("purchase",{sku,nonce:n(),revision:current.revision},qaKey);
+  assert.ok(current.tx);
+ }
+ const again=await req("wallet",{},qaKey);
+ assert.deepEqual([again.wallet.coins,again.wallet.gems,again.wallet.power[1],again.wallet.skins],[430,9913,2,[0]]);
+ assert.equal(again.history.filter(x=>x.sku==="test.opening").length,1);
+ assert.deepEqual((await wallet()).wallet,drop.wallet);
+ assert.equal((await wallet("b")).wallet.gems,0);
+ console.log("PASS QA opening 10000 Gems, 0 Coins, one grant, production exclusion, purchase persistence and session isolation");
  const seed=async gems=>db.prepare("UPDATE brawl_wallet SET state=? WHERE uid='a'").bind(JSON.stringify({...initial(),gems})).run();
  await seed(10);
  const race=await Promise.all([buy("coins0",1),buy("coins0",1)]);

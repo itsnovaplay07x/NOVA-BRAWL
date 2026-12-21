@@ -58,6 +58,7 @@ func apply(d):
 	stock=d.items
 	revision=int(d.revision)
 	wallet=d.wallet
+	a.data.test_wallet=d.get("test_wallet",false)
 	wallet.skins=wallet.skins.map(func(x):return int(x))
 	logs=d.history
 	end_ms=Time.get_ticks_msec()+int((d.expires-d.now)*1000)
@@ -141,7 +142,7 @@ func detail(x):
 	if x.sku.begins_with("pair."):return "2 × 300 Coins • 100%"
 	if x.has("hero"):return R.NAMES[int(x.hero)]+" + premium skin"
 	if x.has("skin"):return TIERS[int(x.skin)]+"  •  Cosmetic"
-	if x.has("gems"):return "25 Coins + 3 Gems"
+	if x.art=="gift":return "25 Coins only"
 	if x.has("box"):return "%d Coins  •  100%%"%x.coins
 	if x.sku=="avatar":return "Profile cosmetic"
 	if x.has("coins"):return "Instant coin exchange"
@@ -168,7 +169,7 @@ func draw(n):
 		"Reveal":reveal()
 		"Ledger":ledger()
 func list():
-	a.label(a.page,"NOVA SHOP",201,15,310,79,44,a.yellow,true)
+	a.label(a.page,"TEST SHOP" if a.data.get("test_wallet",false) else "NOVA SHOP",201,15,310,79,44,a.yellow,true)
 	a.button("HISTORY",509,30,138,52,a.cyan,a.go.bind("Ledger"),19)
 	for i in 5:
 		a.button(TABS[i],35+243*i,115,232,62,a.yellow if i==tab else a.violet,set_tab.bind(i),23)
@@ -273,7 +274,7 @@ func ledger():
 		var date=Time.get_datetime_string_from_unix_time(int(e.at),true)
 		a.label(rows,"%s UTC   /   %s   /   %+d Coins   %+d Gems"%[date,e.sku,e.coins,e.gems],0,i*65,1000,61,22)
 	if logs.is_empty():a.label(a.page,"No transactions yet",0,274,1280,82,32)
-	a.label(a.page,"Last 50 transactions • "+(("Legacy pending review • %d Coins, %d Gems"%[a.data.legacy_coins,a.data.legacy_gems]) if a.data.get("review",false) else "NOVA ID"),100,650,1080,45,20)
+	a.label(a.page,("TEST WALLET • " if a.data.get("test_wallet",false) else "Last 50 transactions • ")+(("Legacy pending review • %d Coins, %d Gems"%[a.data.legacy_coins,a.data.legacy_gems]) if a.data.get("review",false) else "NOVA ID"),100,650,1080,45,20)
 func route(e):
 	if not is_instance_valid(scroll):return false
 	if e is InputEventMouse and e.device==InputEvent.DEVICE_ID_EMULATION:

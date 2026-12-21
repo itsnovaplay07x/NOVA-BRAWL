@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS qa_reservation(singleton INTEGER PRIMARY KEY CHECK(singleton=1),uid TEXT NOT NULL UNIQUE);
+CREATE TRIGGER IF NOT EXISTS provision_once AFTER INSERT ON brawl_qa_slot BEGIN INSERT INTO brawl_qa_wallet VALUES(NEW.uid,1,'{"coins":0,"gems":10000,"power":[1,0,0,0,0],"skins":[],"equipped":[],"used":[],"claims":[],"daily":[],"debt":0}','qa-opening'); INSERT INTO brawl_qa_log VALUES('qa-opening',NEW.uid,'qa-opening','test.opening',NEW.created,0,10000,NULL); END;
+CREATE TRIGGER IF NOT EXISTS reserve_once AFTER INSERT ON accounts WHEN NEW.uid=(SELECT uid FROM qa_reservation WHERE singleton=1) BEGIN INSERT INTO brawl_qa_slot VALUES(1,NEW.uid,NEW.created); END;

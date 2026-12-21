@@ -291,6 +291,7 @@ func toast(msg):
 	tw.tween_property(notice,"modulate:a",0.,.18)
 	tw.tween_callback(notice.queue_free)
 func home():
+	if data.get("test_wallet",false):label(page,"TEST WALLET",690,85,369,35,19,"ffed89")
 	var b=tile(28,25,248,67,navy,go.bind("Profile"),"Profile")
 	pic(b,avatars[data.avatar],-8,-10,87)
 	label(b,data.player,71,0,166,35,26)
