@@ -1,0 +1,5 @@
+.godot/
+*.jks
+*.keystore
+*.apk
+*.p12
