@@ -23,12 +23,3 @@ static func normalize(data):
 			data.roster[n]={"power":1 if n=="PIP" else 0,"cups":0,"favorite":false}
 	data.roster.PIP.power=maxi(1,data.roster.PIP.power)
 	if data.hero not in NAMES or data.roster[data.hero].power==0:data.hero="PIP"
-static func buy(data,i,expected):
-	var item=data.roster[NAMES[i]]
-	if item.power!=expected or expected>=11 or expected<0:return false
-	var key="coins" if expected else "gems"
-	var price=PRICES[expected-1] if expected else COST[i]
-	if data[key]<price:return false
-	data[key]-=price
-	item.power+=1
-	return true

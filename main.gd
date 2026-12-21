@@ -1,6 +1,8 @@
 extends Node3D
 const R=preload("res://roster.gd")
 var library=preload("res://collection.gd").new()
+var shop=preload("res://shop.gd").new()
+var session
 var battle
 var arena
 const Hero=preload("res://model.gd")
@@ -51,6 +53,17 @@ func _ready():
 		data.merge(config.get_value("lobby","v1",{}),true)
 		data.erase("flux")
 	R.normalize(data)
+	if not data.has("legacy_levels"):
+		if FileAccess.file_exists(profile_path) and not FileAccess.file_exists(profile_path+".v020"):
+			if DirAccess.copy_absolute(profile_path,profile_path+".v020")!=OK:
+				session=null
+				push_warning("Wallet sync paused: unable to back up profile.")
+		if session:
+			data.legacy_levels=R.NAMES.map(func(n):return data.roster[n].power)
+			data.review=data.coins>0 or data.gems>0 or data.legacy_levels!=[1,0,0,0,0]
+			data.legacy_coins=data.coins
+			data.legacy_gems=data.gems
+	add_child(shop)
 	library.a=self
 	add_child(library)
 	ui.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -152,7 +165,7 @@ func cancel_spin():
 	spin_speed=0.0
 
 func can_spin():
-	return history.back() in R.NAMES or history.back() in ["Home","Preview"]
+	return history.back() in R.NAMES or history.back() in ["Home","Preview","Wardrobe"]
 
 func start_spin(id,point):
 	if touch_id!=-1 or not can_spin():return
@@ -180,6 +193,9 @@ func end_spin(id,canceled):
 	if canceled or Time.get_ticks_msec()-last_drag>95:spin_speed=0.0
 
 func _input(event):
+	if history.back()=="Shop" and shop.route(event):
+		get_viewport().set_input_as_handled()
+		return
 	if battle:
 		if battle.controls.route(event):get_viewport().set_input_as_handled()
 		return
@@ -221,6 +237,7 @@ func back():
 		show_page()
 	elif OS.has_feature("android"):get_tree().quit()
 func go(n):
+	if n=="Shop" and session and not shop.connected:shop.sync()
 	if n=="Brawlers":library.reset()
 	history.append(n)
 	show_page()
@@ -310,6 +327,7 @@ func home():
 	label(b,"›",458,1,69,78,56)
 	play=button("PLAY",918,585,326,106,yellow,go.bind("Battle"),65)
 func show_page():
+	shop.clear()
 	if battle:
 		battle.stop()
 		battle=null
@@ -325,7 +343,9 @@ func show_page():
 	var n=history.back()
 	hero.visible=can_spin() or n=="Practice"
 	if n in R.NAMES:library.index=R.NAMES.find(n)
-	if hero.visible:hero.display(R.NAMES.find(data.hero) if n=="Home" else library.index)
+	if hero.visible:
+		var which=R.NAMES.find(data.hero) if n=="Home" else library.index
+		hero.display(which,shop.fancy if n=="Wardrobe" else shop.equipped(which))
 	hero.set_process(hero.visible)
 	page.position.y=22
 	page.create_tween().tween_property(page,"position:y",0.,.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -336,10 +356,13 @@ func show_page():
 	if n=="Home":
 		home()
 		return
-	if not hero.visible:
+	if not hero.visible and n!="Reveal":
 		var shade=place(ColorRect.new(),page,-1500,-900,4300,2600)
 		shade.color=Color("181051cd")
 	button("‹ BACK",35,31,164,64,cyan,back)
+	if n in shop.PAGES:
+		shop.draw(n)
+		return
 	if n in R.NAMES or n in ["Brawlers","Preview","Confirm"]:
 		button("HOME",1070,31,165,64,violet,library.home)
 	if n=="Brawlers":
@@ -369,7 +392,7 @@ func update(key,value):
 	show_page()
 func choose(i):
 	data.mode=i
-	if i not in data.used:data.used.append(i)
+	shop.record(i)
 	save()
 	back()
 	sound("pick")
@@ -389,24 +412,7 @@ func toggle_music():
 	show_page()
 
 func claim(kind):
-	if data.get(kind,true):return
-	match kind:
-		"claimed":
-			if data.used.size()<3:return
-			data.coins+=100
-		"season":
-			if data.used.is_empty():return
-			data.coins+=150
-		"skin":
-			if data.coins<250:
-				toast("You need 250 Coins for this avatar.")
-				return
-			data.coins-=250
-		_:return
-	data[kind]=true
-	save()
-	show_page()
-	sound("pick")
+	shop.buy(kind)
 func details(n):
 	match n:
 		"Modes":
@@ -481,19 +487,18 @@ func details(n):
 					var txt=str(row[2][i]).to_upper()
 					if row[0]=="vibrate":txt=["OFF","ON"][i]
 					button(txt,461+193*i,y,170,62,mint if data[row[0]]==val else violet,update.bind(row[0],val),24)
-		"Shop","Season","Quests":
-			var shop=n=="Shop"
+		"Season","Quests":
 			var season=n=="Season"
-			var key="skin" if shop else ("season" if season else "claimed")
-			var b=tile(266,148,748,431,violet if shop else navy)
-			pic(b,"ghost" if shop else "coin",268,5,212)
-			label(b,"DUSK AVATAR" if shop else ("S01   •   SKY RUSH" if season else "MODE SCOUT"),0,209,748,68,43,"ffdf35",true)
-			var description="Local item   •   Wallet: "+str(data.coins)+" coins" if shop else ("Tier 1   •   Select a game mode" if season else "Select 3 different modes   •   "+str(min(3,data.used.size()))+" / 3")
+			var key=("season" if season else "claimed")
+			var b=tile(266,148,748,431,navy)
+			pic(b,"coin",268,5,212)
+			label(b,("S01   •   SKY RUSH" if season else "MODE SCOUT"),0,209,748,68,43,"ffdf35",true)
+			var description=("Tier 1   •   Select a game mode" if season else "Select 3 different modes   •   "+str(min(3,data.used.size()))+" / 3")
 			label(b,description,0,274,748,42,25)
-			if data[key]:label(b,"OWNED" if shop else "CLAIMED",0,320,748,83,35,"61ffcf",true)
+			if data[key]:label(b,"CLAIMED",0,320,748,83,35,"61ffcf",true)
 			elif (season and data.used.is_empty()) or (n=="Quests" and data.used.size()<3):button("BROWSE MODES",442,478,396,72,cyan,go.bind("Modes"))
-			else:button("BUY   •   250 COINS" if shop else ("CLAIM   •   150 COINS" if season else "CLAIM   •   100 COINS"),442,478,396,72,mint,claim.bind(key))
-			label(page,"Offline collection   •   No real-money purchases",0,604,1280,56,24)
+			else:button(("CLAIM   •   150 COINS" if season else "CLAIM   •   100 COINS"),442,478,396,72,mint,claim.bind(key))
+			label(page,"NOVA ID  •  Connect to record mode selections and claim rewards",0,604,1280,56,24)
 		_:
 			var i=["Friends","Club","Team","Ranks","Inbox"].find(n)
 			var b=tile(245,163,790,397,navy)

@@ -102,7 +102,7 @@ func rebuild():
 			var b=a.tile(30+390*(k%3),y+246*floor(k/3.),362,222,R.COLORS[i],open.bind(i),"Details "+R.NAMES[i])
 			b.reparent(content,false)
 			b.mouse_filter=Control.MOUSE_FILTER_PASS
-			a.pic(b,"portrait"+str(i),5,13,191)
+			a.pic(b,("skin" if a.shop.equipped(i) else "portrait")+str(i),5,13,191)
 			a.label(b,R.NAMES[i],159,28,199,57,34,"ffffff",true)
 			a.label(b,R.RARITY[i],169,78,178,32,22,"fff2ab")
 			if owned:
@@ -157,7 +157,7 @@ func details(i):
 	else:a.label(a.page,"LOCKED",37,620,287,76,28,"ffdf7e",true)
 	a.button("TRY",343,620,228,76,a.yellow,a.go.bind("Practice"),32)
 	a.button("FAVORITED" if d.favorite else "FAVORITE",590,620,288,76,R.COLORS[i] if d.favorite else a.violet,favorite,26)
-	a.button("CUSTOMIZE",898,620,348,76,a.navy,a.toast.bind("Customization is not available yet."),26)
+	a.button("CUSTOMIZE",898,620,348,76,a.navy,a.shop.customize,26)
 func favorite():
 	var d=item(index)
 	d.favorite=not d.favorite
@@ -177,7 +177,7 @@ func confirmation():
 	var currency="Coins" if expected else "Gems"
 	var price=R.PRICES[expected-1] if expected else R.COST[i]
 	var b=a.tile(246,133,788,448,R.COLORS[i])
-	a.pic(b,"portrait"+str(i),26,66,266)
+	a.pic(b,("skin" if a.shop.equipped(i) else "portrait")+str(i),26,66,266)
 	a.label(b,R.NAMES[i],26,318,267,64,42,"ffffff",true)
 	a.label(b,("POWER %d   >   %d"%[expected,expected+1]) if expected else "UNLOCK AT LV 1",285,35,480,64,33,"ffe565",true)
 	for k in 2:
@@ -190,17 +190,10 @@ func confirmation():
 	a.button("CONFIRM",758,490,224,67,a.mint,confirm,23)
 func confirm():
 	if a.history.back()!="Confirm" or expected<0:return
-	var before=a.data.duplicate(true)
-	if not R.buy(a.data,index,expected):
-		a.toast("Not enough "+("Coins" if expected else "Gems")+" for this purchase.")
+	if a.data.has("cloud_power") and a.data.cloud_power[index]!=expected:
+		a.toast("Legacy level needs review before upgrading.")
 		return
-	if not a.save():
-		a.data=before
-		a.toast("Save failed. No purchase was made.")
-		return
-	expected=-1
-	a.back()
-	a.sound("pick")
+	a.shop.buy("level%d.%d"%[index,expected])
 
 # Capture swipes before child buttons receive an emulated mouse press.
 var finger=-1

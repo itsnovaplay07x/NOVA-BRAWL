@@ -95,13 +95,15 @@ func _ready():
 	add_child(turn)
 	display(0)
 	make_stage()
-func display(i):
-	if index==i:return
+func display(i,skin=false):
+	if index==i and premium==skin:return
+	premium=skin
+	var key=i+5*int(skin)
 	if index>=0:rig.visible=false
 	index=i
 	action=0.0
-	if not cache.has(i):
-		if i!=0:rig=Skeleton3D.new()
+	if not cache.has(key):
+		if cache.size():rig=Skeleton3D.new()
 		turn.add_child(rig)
 		ids={}
 		rests={}
@@ -111,11 +113,12 @@ func display(i):
 			2:volt()
 			3:shadow()
 			4:medix()
-		cache[i]=[rig,ids,rests]
-	rig=cache[i][0]
+		if skin:ornament(i)
+		cache[key]=[rig,ids,rests]
+	rig=cache[key][0]
 	turn.scale=Vector3.ONE*(.93 if i==4 else 1.0)
-	ids=cache[i][1]
-	rests=cache[i][2]
+	ids=cache[key][1]
+	rests=cache[key][2]
 	rig.visible=true
 	spin=0.0
 func pip():
@@ -426,3 +429,46 @@ func animate(t,s):
 			3:r=Vector3(.12*pulse+.96*a,-i*a*1.51,i*(u*1.67+.17*pulse))
 			4:r=Vector3(.16*pulse+.7*a,0,i*(.31+.18*pulse+1.63*u))
 		pose("hand"+str(i),r)
+var premium=false
+func ornament(i):
+	var m=ShaderMaterial.new()
+	m.shader=preload("res://couture.gdshader")
+	m.set_shader_parameter("base",Color(["aa4310","500d25","151568","260b6d","5886cf"][i]))
+	m.set_shader_parameter("trim",Color(["ffcf27","ff550c","05fff1","fa54ff","fffcdf"][i]))
+	m.set_shader_parameter("theme",i)
+	for mesh in rig.find_children("*","MeshInstance3D",true,false):mesh.material_override=m
+	holder=rig.get_node(NodePath("Crest")) if rig.has_node("Crest") else BoneAttachment3D.new()
+	rig.add_child(holder)
+	holder.bone_name="head" if i==0 else "face"
+	pivot=rests[holder.bone_name]
+	surface=SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	match i:
+		0:
+			band(gold,0,3.78,.09,.69,.115,.62)
+			for j in range(-2,3):
+				loft("ffe03c",.26*j,3.78,.54,[[0,.2,.11],[.26,.12,.09],[.55-abs(j)*.087,0,0]],-.14*j)
+			soft("f32b42",0,3.89,.69,.105,.16,.07)
+		1:
+			for j in range(-3,4):
+				loft("ff5922",j*.26,3.48,-.16,[[0,.34,.34],[.36,.22,.22],[.81-abs(j)*.11,.11,.125,.12],[1.-abs(j)*.12,0,0,-.08]],-j*.22)
+				soft("ffe254",j*.22,3.62,.28,.13,.25,.08,-j*.25)
+		2:
+			band("132249",0,3.09,.833,.9,.195,.12)
+			for j in [-1,1]:
+				band(aqua,.38*j,3.075,.96,.36,.036,.025,j*.17)
+				band("ff38c4",1.07*j,3.41,.22,.06,.55,.09,-j*.32)
+				soft(aqua,1.25*j,3.96,.2,.102,.102,.102)
+		3:
+			for j in 28:
+				var t=j*TAU/28
+				soft("da72ff",1.39*cos(t),3.55+.37*cos(t),1.04*sin(t),.19,.044,.145)
+			soft("ffded5",1.33,3.9,.32,.24,.24,.24)
+			soft("50fcff",-.88,3.29,.88,.145,.145,.145)
+		4:
+			for j in 26:
+				var t=j*TAU/26
+				soft(gold,.76*cos(t),4.127,.65*sin(t),.154,.061,.112)
+			for j in [-1,1]:
+				for k in 4:soft("fff4bb",j*(1.12+.15*k),2.83+.19*k,-.19,.145,.59,.095,-.62*j)
+	finish()

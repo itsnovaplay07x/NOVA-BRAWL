@@ -144,12 +144,14 @@ func build(a,s):
 		for i in 5:part(Vector3.UP*.52+Vector3(0,.45,0).rotated(Vector3.RIGHT,TAU*i/5),Vector3(.36,.2,.36),"242456",1,Vector3(TAU*i/5,0,0))
 		flush(ball)
 	var original=a.hero.index
+	var original_style=a.hero.premium
 	for b in s.actors:
-		a.hero.display(b.k)
+		var premium=b.id==0 and a.shop.equipped(b.k)
+		a.hero.display(b.k,premium)
 		var model=a.Hero.new()
 		model.index=b.k
-		model.prototype=a.hero.cache[b.k]
+		model.prototype=a.hero.cache[b.k+5*int(premium)]
 		add_child(model)
 		model.scale=Vector3.ONE*.42
 		models.append(model)
-	a.hero.display(original)
+	a.hero.display(original,original_style)

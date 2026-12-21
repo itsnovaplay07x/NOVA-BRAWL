@@ -14,7 +14,7 @@ func press(action):
 func run():
 	await process_frame
 	if "reload" in OS.get_cmdline_user_args():
-		assert(app.data.player=="Orbit" and app.data.avatar==2 and app.data.mode==7 and app.data.coins==0 and app.data.gems==0 and app.data.skin and app.data.claimed and app.data.season and app.data.hero=="PIP" and app.data.quality==2 and app.data.music==23)
+		assert(app.data.player=="Orbit" and app.data.avatar==1 and app.data.mode==7 and app.data.coins==0 and app.data.gems==0 and not app.data.skin and not app.data.claimed and not app.data.season and app.data.hero=="PIP" and app.data.quality==2 and app.data.music==23)
 		print("Reload OK")
 		app.audio.stop()
 		await create_timer(.65).timeout
@@ -37,29 +37,19 @@ func run():
 	press("SELECT")
 	assert(app.data.coins==0 and app.data.gems==0)
 	press("Shop")
-	press("BUY   •   250 COINS")
-	assert(not app.data.skin and app.data.coins==0)
-	app.back()
+	app.shop.set_tab(2)
+	assert(app.shop.stock.size()>10)
 	app.back()
 	for i in 8:
 		press("Modes")
 		press(app.modes[i])
 		assert(app.data.mode==i)
-	press("Quests")
-	press("CLAIM   •   100 COINS")
-	app.back()
-	press("Season")
-	press("CLAIM   •   150 COINS")
-	app.back()
 	app.claim("season")
-	app.claim("claimed")
-	assert(app.data.coins==250)
-	press("Shop")
-	press("BUY   •   250 COINS")
+	assert(app.data.coins==0)
 	app.back()
 	press("Profile")
 	app.edit.text="Orbit"
-	for a in app.avatars:press(a)
+	for a in ["fox","crown"]:press(a)
 	press("SAVE PROFILE")
 	app.back()
 	press("Settings")

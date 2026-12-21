@@ -1,3 +1,4 @@
+import {economy} from "./economy.mjs";
 const game="nova-brawl", prefix="/v1/"+game+"/";
 const json=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
 const fail=(error,status=400,wait=0)=>json({error,wait},status);
@@ -38,7 +39,7 @@ export async function handle(req,e){
   if(path==="/health")return json({service:"NOVA ID",sender_configured:ready(e)});
   if(!path.startsWith(prefix))return fail("not_found",404);
   const op=path.slice(prefix.length);
-  if(req.method!=="POST"||!["send","verify","refresh","logout","me","revoke-all"].includes(op))return fail("not_found",404);
+  if(req.method!=="POST"||!["wallet","purchase","payment","send","verify","refresh","logout","me","revoke-all"].includes(op))return fail("not_found",404);
   if(!req.headers.get("content-type")?.startsWith("application/json")||Number(req.headers.get("content-length"))>2048||!req.body)return fail("invalid");
   const reader=req.body.getReader(), bytes=new Uint8Array(2048);
   let count=0,b;
@@ -58,6 +59,11 @@ export async function handle(req,e){
     const header=req.headers.get("Authorization")||"";
     if(!/^Bearer [a-f0-9]{64}$/.test(header))return null;
     return q("SELECT s.sid,s.uid,a.email FROM sessions s JOIN accounts a ON a.uid=s.uid WHERE access=? AND game=? AND access_exp>? AND expires>?",await mac("access",header.slice(7)),game,now,now).first();
+  }
+  if(["wallet","purchase","payment"].includes(op)){
+    const s=await identity(); if(!s)return fail("unauthorized",401);
+    if(!await quota([["wallet:"+s.uid,60,30]]))return fail("limited",429,60);
+    const result=await economy(db,s.uid,b,now,op);return json(result,result.error?409:200);
   }
   if(["me","revoke-all","logout"].includes(op)){
     const s=await identity();

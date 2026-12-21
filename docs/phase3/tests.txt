@@ -1,0 +1,56 @@
+PASS auth, zero start, tampering, disabled payments, UTC gift, replay, insufficient
+PASS concurrent CAS, isolation, six exchanges, unlocks, upgrades, five skins/equip/recovery, three fixed boxes
+PASS isolated provider fixtures only: pending/cancel/failure, invalid, capture, duplicate, refund
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+shop drag 630
+PIP | Wardrobe | pivot degrees [1265.1, -1265.1]
+TITAN | Wardrobe | pivot degrees [1265.1, -1265.1]
+VOLT | Wardrobe | pivot degrees [1265.1, -1265.1]
+SHADOW | Wardrobe | pivot degrees [1265.1, -1265.1]
+MEDIX | Wardrobe | pivot degrees [1265.1, -1265.1]
+PASS premium model and unchanged attack in eight modes
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+4 drags, size, alpha, floating, profile restart & isolation OK
+3 touch indices, manual, Super, cancel, tap, pause OK
+Gem Battle winner 1 score [0, 15] duration 58s / CPU 3595ms
+nodes 133 orphans 0.0 static bytes 48842404
+Solo Survival winner 2 score [0, 0] duration 12s / CPU 1259ms
+nodes 133 orphans 0.0 static bytes 49111904
+Duo Survival winner 1 score [0, 0] duration 24s / CPU 985ms
+nodes 133 orphans 0.0 static bytes 48893290
+Battle Ball winner 0 score [2, 1] duration 45s / CPU 4094ms
+nodes 133 orphans 0.0 static bytes 48926482
+Vault Raid winner 0 score [17950, 0] duration 77s / CPU 2290ms
+nodes 133 orphans 0.0 static bytes 48875428
+Knockout winner 0 score [2, 0] duration 16s / CPU 511ms
+nodes 133 orphans 0.0 static bytes 48921688
+Control Zone winner 1 score [54.400000000001, 100.0] duration 52s / CPU 1018ms
+nodes 133 orphans 0.0 static bytes 48944866
+Bounty Hunt winner 0 score [131, 118] duration 150s / CPU 4146ms
+nodes 133 orphans 0.0 static bytes 49021842
+Battle flow OK
+Continuous playback OK
+Touch routing OK
+Gate and migration OK
+PIP | PIP | pivot degrees [1265.1, -1265.1]
+PIP | Preview | pivot degrees [1265.1, -1265.1]
+PIP | Home | pivot degrees [1265.1, -1265.1]
+TITAN | TITAN | pivot degrees [1265.1, -1265.1]
+TITAN | Preview | pivot degrees [1265.1, -1265.1]
+TITAN | Home | pivot degrees [1265.1, -1265.1]
+VOLT | VOLT | pivot degrees [1265.1, -1265.1]
+VOLT | Preview | pivot degrees [1265.1, -1265.1]
+VOLT | Home | pivot degrees [1265.1, -1265.1]
+SHADOW | SHADOW | pivot degrees [1265.1, -1265.1]
+SHADOW | Preview | pivot degrees [1265.1, -1265.1]
+SHADOW | Home | pivot degrees [1265.1, -1265.1]
+MEDIX | MEDIX | pivot degrees [1265.1, -1265.1]
+MEDIX | Preview | pivot degrees [1265.1, -1265.1]
+MEDIX | Home | pivot degrees [1265.1, -1265.1]
+PASS input, rotation, ten abilities, level fixtures, favorites and profile isolation
+Navigation OK
+Reload OK
+PASS cooldown 59/60 seconds and daily cap 270/271
+PASS D1 registration, returning account, isolated accounts, expiry, 5 tries, replacement, atomic replay, rotation/retry, logout, deletion and throttling

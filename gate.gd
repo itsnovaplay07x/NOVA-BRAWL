@@ -297,6 +297,7 @@ func call_api(op,payload):
 	elif op=="logout":clear_local()
 	elif d.get("deleted",false):
 		DirAccess.remove_absolute(Profiles.path(uid))
+		if FileAccess.file_exists(Profiles.path(uid)+".v020"):DirAccess.remove_absolute(Profiles.path(uid)+".v020")
 		clear_local()
 	else:
 		uid=d.uid
@@ -324,6 +325,7 @@ func enter():
 	if not music:
 		music=preload("res://music.gd").new()
 		add_child(music)
+	lobby.session=self
 	lobby.audio=music
 	lobby.profile_path=Profiles.path(uid)
 	lobby.account_requested.connect(open_account.call_deferred)

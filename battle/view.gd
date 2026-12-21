@@ -100,7 +100,7 @@ func introduction():
 		var x=640-cols*111+b.id%cols*222
 		var y=135+floori(b.id/float(cols))*222
 		var card=a.tile(x,y,201,198,TEAM[b.team])
-		a.pic(card,"portrait"+str(b.k),35,6,130)
+		a.pic(card,("skin" if b.id==0 and a.shop.equipped(b.k) else "portrait")+str(b.k),35,6,130)
 		a.label(card,R.NAMES[b.k],0,116,201,45,30,a.yellow if b.id==0 else "ffffff",true)
 		a.label(card,("YOU • " if b.id==0 else "")+b.name,3,153,195,38,18)
 		card.position.x+=1500 if b.id>=cols else -1500
@@ -140,7 +140,7 @@ func result():
 	a.label(a.page,"DRAW" if tie else "VICTORY" if win else "DEFEAT",0,33,1280,110,87,a.yellow if win else "ffffff",true)
 	var detail="PLACE #"+str(s.rank) if s.survival else "%d  :  %d"%s.scores
 	a.label(a.page,"%s     /     %s     /     %ds"%[s.map.NAMES[s.mode],detail,s.elapsed],0,145,1280,50,30)
-	a.pic(a.page,"portrait"+str(me.k),161,218,294)
+	a.pic(a.page,("skin" if a.shop.equipped(me.k) else "portrait")+str(me.k),161,218,294)
 	for i in 5:
 		var row=a.tile(496,215+63*i,572,53,a.navy)
 		a.label(row,["Eliminations","Damage dealt","Damage taken","Healing","Objective • "+["gems","boosts","boosts","goals","damage","wins","seconds","stars"][s.mode]][i],8,0,345,49,23)

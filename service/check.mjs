@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {otp,signer,reserve} from './worker.mjs';
 const secret=crypto.randomUUID(), h=await signer(secret);
-const mf=new Miniflare({modules:true,scriptPath:'worker.mjs',compatibilityDate:'2025-09-01',d1Databases:['DB'],bindings:{PEPPER:secret}});
+const mf=new Miniflare({modules:true,modulesRules:[{type:'ESModule',include:['**/*.mjs']}],scriptPath:'worker.mjs',compatibilityDate:'2025-09-01',d1Databases:['DB'],bindings:{PEPPER:secret}});
 const email="test@example.invalid", id=await h("email",email);
 const now=Math.floor(Date.now()/1000);
 let db;
