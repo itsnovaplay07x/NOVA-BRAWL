@@ -46,3 +46,13 @@ New per-ID device profiles start at zero Coins and Gems. Opening a v0.1.1 profil
 Drag the character on Home or the preview to spin it. Settings includes a Music switch and volume control. Run `godot --headless -s music_test.gd` with a clean XDG_DATA_HOME to check two full loops. The Android template preparation script now packages both the original vault and the audio focus bridge.
 
 Before approving the draft, install over 0.1.1 without clearing data. Check sign-in, saved balances, music after reboot, interruption by another audio app, and two-direction drags while idle animations run on the target phone.
+
+## 0.1.3 • Brawler collection
+
+Open Brawlers to browse the roster. Preview rotates the character and plays animations. Try opens a practice area with auto-aim, a movement pad, Attack, Super and Reset. Practice has no progression rewards. Customization is unavailable.
+
+Per-account saves retain Coins, Gems, settings and the prior selection. Each profile stores a roster keyed by brawler name. Level zero denotes a locked character. A new profile starts with PIP alone at level 1. Stats, costs and tuning are in roster.gd. No new Gem grants are included.
+
+[Collection](docs/phase14/Collection.png) · [Locked characters](docs/phase14/Unlock.png) · [Details](docs/phase14/SHADOW.png) · [Practice](docs/phase14/Practice.png) · [Automated results](docs/phase14/automated.txt)
+
+Run the isolated Godot suite on Linux with `XDG_DATA_HOME=$(mktemp -d) godot --headless -s native/tools/verify.gd`. The test uses four swipes per direction, each 460 layout pixels. It sends touch and drag events through the root viewport and sums signed angles from the character pivot basis between events. The five HP values in each result are four dummies and an ally. The local fixtures are excluded from Android exports. The screenshots are Godot desktop renders. Physical Android rotation, in-place upgrade and Redmi performance require on-device testing.

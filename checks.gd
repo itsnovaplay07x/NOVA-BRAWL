@@ -5,7 +5,7 @@ func _initialize():
 	root.add_child.call_deferred(app)
 	run.call_deferred()
 func press(action):
-	for b in app.page.get_children():
+	for b in app.page.find_children("*","Button",true,false):
 		if b.get_meta("action","")==action:
 			b.pressed.emit()
 			print("Pressed ",action)
@@ -31,9 +31,9 @@ func run():
 	assert(is_instance_valid(app.notice))
 	app.back()
 	press("Brawlers")
-	press("Details")
+	press("Details PIP")
 	press("‹ BACK")
-	press("Details")
+	press("Details PIP")
 	press("SELECT")
 	assert(app.data.coins==0 and app.data.gems==0)
 	press("Shop")
@@ -88,7 +88,7 @@ func run():
 			var touch=InputEventScreenTouch.new()
 			touch.position=app.ui.get_global_transform()*Vector2(640,280)
 			touch.pressed=true
-			app._unhandled_input(touch)
+			app._input(touch)
 			var swipe=InputEventScreenDrag.new()
 			swipe.relative=Vector2(direction*50*app.ui.scale.x,0)
 			for i in 24:

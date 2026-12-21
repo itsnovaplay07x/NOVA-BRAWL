@@ -1,0 +1,124 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Card tap ["Home", "Brawlers", "PIP"]
+Scroll position 358
+Testing PIP
+PIP | PIP | pivot degrees [1265.1, -1265.1]
+PIP | Preview | pivot degrees [1265.1, -1265.1]
+HP after attack 5400 after super [3600, 4200, 4200, 6000, 1200]
+PIP | Home | pivot degrees [1265.1, -1265.1]
+Testing TITAN
+TITAN | TITAN | pivot degrees [1265.1, -1265.1]
+TITAN | Preview | pivot degrees [1265.1, -1265.1]
+HP after attack 4900 after super [2700, 3800, 6000, 6000, 1200]
+TITAN | Home | pivot degrees [1265.1, -1265.1]
+Testing VOLT
+VOLT | VOLT | pivot degrees [1265.1, -1265.1]
+VOLT | Preview | pivot degrees [1265.1, -1265.1]
+HP after attack 4600 after super [1800, 6000, 3200, 6000, 1200]
+VOLT | Home | pivot degrees [1265.1, -1265.1]
+Testing SHADOW
+SHADOW | SHADOW | pivot degrees [1265.1, -1265.1]
+SHADOW | Preview | pivot degrees [1265.1, -1265.1]
+HP after attack 5150 after super [3450, 5150, 3450, 6000, 1200]
+SHADOW | Home | pivot degrees [1265.1, -1265.1]
+Testing MEDIX
+MEDIX | MEDIX | pivot degrees [1265.1, -1265.1]
+MEDIX | Preview | pivot degrees [1265.1, -1265.1]
+HP after attack 5500 after super [5500, 6000, 6000, 6000, 1700]
+MEDIX | Home | pivot degrees [1265.1, -1265.1]
+Sort 1 Details MEDIX
+Sort 2 Details PIP
+Sort 3 Details MEDIX
+Sort 0 Details PIP
+PASS input, rotation, ten abilities, purchases, favorites and profile isolation
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Gate and migration OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Pressed Inbox
+Pressed Friends
+Pressed Club
+Pressed Team
+Pressed Ranks
+Pressed Profile
+Pressed Quests
+Pressed Shop
+Pressed Season
+Pressed Settings
+Pressed Brawlers
+Pressed PIP
+Pressed Modes
+Pressed PLAY
+Pressed Brawlers
+Pressed Details PIP
+Pressed ‹ BACK
+Pressed Details PIP
+Pressed SELECT
+Pressed Shop
+Pressed BUY   •   250 COINS
+Pressed Modes
+Pressed Gem Battle
+Pressed Modes
+Pressed Solo Survival
+Pressed Modes
+Pressed Duo Survival
+Pressed Modes
+Pressed Battle Ball
+Pressed Modes
+Pressed Vault Raid
+Pressed Modes
+Pressed Knockout
+Pressed Modes
+Pressed Control Zone
+Pressed Modes
+Pressed Bounty Hunt
+Pressed Quests
+Pressed CLAIM   •   100 COINS
+Pressed Season
+Pressed CLAIM   •   150 COINS
+Pressed Shop
+Pressed BUY   •   250 COINS
+Pressed Profile
+Pressed fox
+Pressed crown
+Pressed ghost
+Pressed SAVE PROFILE
+Pressed Settings
+Pressed LOW
+Pressed MEDIUM
+Pressed HIGH
+Pressed 30
+Pressed 60
+Pressed ON
+Pressed OFF
+Pressed Music toggle
+Pressed Music toggle
+Pressed PIP
+Navigation OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Reload OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+After touch ["Home", "Shop"]
+Touch routing OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+loop: 1 length 16.0 frames 352799
+Profile 2.8850793838501
+Brawlers 5.95011329650879
+PIP 9.29378700256348
+Shop 12.2659406661987
+Settings 15.4238548278809
+Modes 2.86045360565186
+Friends 5.73972797393799
+Quests 8.52612209320068
+Season 11.3125171661377
+Ranks 14.0989112854004
+Club 1.16399097442627
+Team 3.95038557052612
+Continuous playback OK
+PASS cooldown 59/60 seconds and daily cap 270/271
+PASS D1 registration, returning account, isolated accounts, expiry, 5 tries, replacement, atomic replay, rotation/retry, logout, deletion and throttling

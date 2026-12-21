@@ -1,4 +1,7 @@
 extends Node3D
+const R=preload("res://roster.gd")
+var library=preload("res://collection.gd").new()
+var arena
 const Hero=preload("res://model.gd")
 const Tile=preload("res://tile.gd")
 const font=preload("res://bold.ttf")
@@ -38,12 +41,17 @@ var profile_path="user://nova.cfg"
 func save():
 	config.set_value("lobby","v1",data)
 	if config.save(profile_path+".new")==OK:
-		DirAccess.rename_absolute(profile_path+".new",profile_path)
+		return DirAccess.rename_absolute(profile_path+".new",profile_path)==OK
+	return false
 func _ready():
 	get_tree().quit_on_go_back=false
 	if config.load(profile_path)==OK:
 		data.merge(config.get_value("lobby","v1",{}),true)
 		data.erase("flux")
+	R.normalize(data)
+	library.a=self
+	add_child(library)
+	ui.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var layer:CanvasLayer
 	var bg=MeshInstance3D.new()
 	bg.name="Backdrop"
@@ -130,10 +138,10 @@ func sound(name):
 	fx.play()
 func _process(delta):
 	t+=delta
-	if history.back() in ["Home","PIP"]:
+	if can_spin():
 		if touch_id==-1 and spin_speed!=0:
 			var decay=exp(-5.4*delta)
-			hero.spin=wrapf(hero.spin+spin_speed*(1.0-decay)/5.4,-PI,PI)
+			hero.spin+=spin_speed*(1.0-decay)/5.4
 			spin_speed*=decay
 			if abs(spin_speed)<.015:spin_speed=0
 		if is_instance_valid(play) and history.back()=="Home":play.scale=Vector2.ONE*(1+.025*sin(t*4))
@@ -141,10 +149,13 @@ func cancel_spin():
 	touch_id=-1
 	spin_speed=0.0
 
+func can_spin():
+	return history.back() in R.NAMES or history.back() in ["Home","Preview"]
+
 func start_spin(id,point):
-	if touch_id!=-1 or history.back() not in ["Home","PIP"]:return
+	if touch_id!=-1 or not can_spin():return
 	var local=ui.get_global_transform_with_canvas().affine_inverse()*point
-	if not Rect2(412,100,443,475).has_point(local):return
+	if not Rect2(384,97,505,498).has_point(local):return
 	for control in page.get_children():
 		if control is Button and control.mouse_filter!=Control.MOUSE_FILTER_IGNORE:
 			if control.get_global_rect().has_point(point):return
@@ -157,7 +168,7 @@ func move_spin(id,dx):
 	var now=Time.get_ticks_msec()
 	var elapsed=clampf((now-last_drag)*.001,1.0/120.0,.08)
 	var angle=dx*.012/ui.scale.x
-	hero.spin=wrapf(hero.spin+angle,-PI,PI)
+	hero.spin+=angle
 	spin_speed=lerpf(spin_speed,clampf(angle/elapsed,-11,11),1-exp(-34*elapsed))
 	last_drag=now
 
@@ -167,7 +178,19 @@ func end_spin(id,canceled):
 	if canceled or Time.get_ticks_msec()-last_drag>95:spin_speed=0.0
 
 func _input(event):
+	if history.back()=="Brawlers" and library.route(event):
+		get_viewport().set_input_as_handled()
+		return
+	if arena:
+		if arena.route(event):get_viewport().set_input_as_handled()
+		return
+	if event is InputEventScreenTouch and event.pressed:start_spin(event.index,event.position)
+	if event is InputEventMouseButton and event.device!=InputEvent.DEVICE_ID_EMULATION:
+		if event.button_index==MOUSE_BUTTON_LEFT and event.pressed:start_spin(-2,event.position)
 	if touch_id==-1:return
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		if event.index!=touch_id:return
+		get_viewport().set_input_as_handled()
 	if event is InputEventScreenDrag:move_spin(event.index,event.relative.x)
 	elif event is InputEventScreenTouch and not event.pressed:end_spin(event.index,event.canceled)
 	elif event.device!=InputEvent.DEVICE_ID_EMULATION:
@@ -176,9 +199,6 @@ func _input(event):
 
 func _unhandled_input(event):
 	if event.is_action_pressed("ui_cancel"):back()
-	if event is InputEventScreenTouch and event.pressed:start_spin(event.index,event.position)
-	if event is InputEventMouseButton and event.device!=InputEvent.DEVICE_ID_EMULATION:
-		if event.button_index==MOUSE_BUTTON_LEFT and event.pressed:start_spin(-2,event.position)
 func _notification(what):
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST and page:back()
 	if what==NOTIFICATION_APPLICATION_PAUSED:
@@ -192,6 +212,7 @@ func back():
 		show_page()
 	elif OS.has_feature("android"):get_tree().quit()
 func go(n):
+	if n=="Brawlers":library.reset()
 	history.append(n)
 	show_page()
 func place(obj,parent,x,y,w,h):
@@ -266,8 +287,8 @@ func home():
 		pic(b,["shop","crew","tasks","ranks","pals","club","team"][i],33,-17,76)
 		label(b,n.to_upper(),-16,49,175,40,25,"ffffff",true)
 		i+=1
-	b=tile(738,495,170,56,ink,go.bind("PIP"),"PIP")
-	label(b,"PIP   ›",0,1,170,52,34,"ffdc39",true)
+	b=tile(751,495,211,56,ink,go.bind(data.hero),data.hero)
+	label(b,data.hero+"   ›",0,1,211,52,30,"ffdc39",true)
 	b=tile(33,602,287,92,"ce348e",go.bind("Season"),"Season")
 	pic(b,"pass",-6,2,83)
 	label(b,"NOVA PASS",67,8,209,48,31,"ffdf35",true)
@@ -280,6 +301,9 @@ func home():
 	label(b,"›",458,1,69,78,56)
 	play=button("PLAY",918,585,326,106,yellow,toast.bind("Battles arrive in a future phase. Lobby preview only."),65)
 func show_page():
+	if arena:
+		arena.stop()
+		arena=null
 	if page:
 		ui.remove_child(page)
 		page.queue_free()
@@ -287,18 +311,40 @@ func show_page():
 	cancel_spin()
 	page=place(Control.new(),ui,0,0,1280,720)
 	var n=history.back()
-	hero.visible=n in ["Home","PIP"]
+	hero.visible=can_spin() or n=="Practice"
+	if n in R.NAMES:library.index=R.NAMES.find(n)
+	if hero.visible:hero.display(R.NAMES.find(data.hero) if n=="Home" else library.index)
 	hero.set_process(hero.visible)
 	page.position.y=22
 	page.create_tween().tween_property(page,"position:y",0.,.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	if n=="Home":
 		home()
 		return
-	if n!="PIP":
+	if not hero.visible:
 		var shade=place(ColorRect.new(),page,-1500,-900,4300,2600)
 		shade.color=Color("181051cd")
 	button("‹ BACK",35,31,164,64,cyan,back)
-	if n!="PIP":label(page,n.to_upper(),220,25,840,88,57,"ffdc33",true)
+	if n in R.NAMES or n in ["Brawlers","Preview","Confirm"]:
+		button("HOME",1070,31,165,64,violet,library.home)
+	if n=="Brawlers":
+		library.draw_list()
+		return
+	if n in R.NAMES:
+		library.details(library.index)
+		return
+	if n=="Confirm":
+		library.confirmation()
+		return
+	if n=="Preview":
+		label(page,R.NAMES[library.index],395,15,490,76,52,"ffdc33",true)
+		button("ATTACK",248,610,278,75,cyan,preview.bind(false))
+		button("SUPER",757,610,278,75,violet,preview.bind(true))
+		return
+	if n=="Practice":
+		arena=place(preload("res://practice.gd").new(),page,0,0,1280,720)
+		arena.setup(self,library.index)
+		return
+	label(page,n.to_upper(),220,25,840,88,57,"ffdc33",true)
 	details(n)
 func update(key,value):
 	data[key]=value
@@ -375,18 +421,6 @@ func details(n):
 				var pick=tile(535+i*158,324,122,109,yellow if i==data.avatar else violet,rename_player.bind(i),avatars[i])
 				pic(pick,avatars[i],10,-2,102)
 			button("SAVE PROFILE",536,472,436,77,mint,rename_player.bind(data.avatar))
-		"Brawlers":
-			var b=tile(418,147,444,437,violet,go.bind("PIP"),"Details")
-			pic(b,"fox",81,12,282)
-			label(b,"PIP",0,268,444,85,64,"ffd94f",true)
-			label(b,"LEVEL 1    •    VIEW BRAWLER",0,349,444,64,26)
-		"PIP":
-			var b=tile(869,186,367,352,navy)
-			label(b,"PIP",0,26,367,85,66,"ffdc35",true)
-			label(b,"SKY PATROL   /   LV 1",0,107,367,43,25,"59f5ff")
-			label(b,"Plasma launcher",0,172,367,53,32)
-			label(b,"Drag Pip to rotate",0,228,367,45,24)
-			button("SELECT",927,472,242,77,mint,select_pip)
 		"Settings":
 			if account_requested.has_connections():button("NOVA ID",1030,35,203,63,violet,account_requested.emit,25)
 			tile(192,131,896,530,navy)
@@ -441,13 +475,10 @@ func details(n):
 			pic(b,["pals","club","team","ranks","bell"][i],300,10,190)
 			label(b,["FRIEND LIST","CLUBHOUSE","CREATE TEAM","LEADERBOARD","NOTIFICATIONS"][i],0,205,790,68,46,"ffdb33",true)
 			label(b,"Preview only   •   Online services are unavailable.",0,289,790,66,27)
-func select_pip():
-	data.hero="PIP"
-	hero.spin=0
-	save()
-	history=["Home"]
-	show_page()
-	sound("pick")
+func preview(special):
+	hero.trigger(special)
+	sound("skill%d_%d"%[library.index,int(special)])
+
 func shot(n):
 	await get_tree().create_timer(.42).timeout
 	await RenderingServer.frame_post_draw
@@ -469,4 +500,5 @@ func run_tests():
 	await shot("tablet")
 	get_tree().quit()
 func _exit_tree():
+	if arena:arena.stop()
 	fx.stop()
