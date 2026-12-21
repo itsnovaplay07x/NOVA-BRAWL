@@ -9,6 +9,7 @@ var screen=Control.new()
 var net=HTTPRequest.new()
 var vault
 var lobby
+var music
 var email=""
 var challenge=""
 var purpose="login"
@@ -227,7 +228,10 @@ func store_session(d):
 		return false
 	saved=d
 	return true
-func close_lobby():
+func close_lobby(keep_music=false):
+	if music and not keep_music:
+		music.free()
+		music=null
 	if lobby:
 		lobby.save()
 		remove_child(lobby)
@@ -317,10 +321,14 @@ func enter():
 	view="lobby"
 	layer.hide()
 	lobby=preload("res://main.tscn").instantiate()
+	if not music:
+		music=preload("res://music.gd").new()
+		add_child(music)
+	lobby.audio=music
 	lobby.profile_path=Profiles.path(uid)
 	lobby.account_requested.connect(open_account.call_deferred)
 	add_child(lobby)
 func open_account():
 	if busy:return
-	close_lobby()
+	close_lobby(true)
 	render("account")

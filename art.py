@@ -17,7 +17,7 @@ def face(c,x,t,s):
  p(c,x-s,t,x-s,t-s,x,t-s*.4,x+s,t-s,x+s,t)
  e(c,x,t,s,s*.74);box(ink,x-s*.79,t-s*.38,x+s*.79,t+s*.37,s*.37)
  for i in [-1,1]:e(w,x+i*s*.34,t,s*.09,s*.19)
-for j,name in enumerate('fox crown ghost cup coin gem power bell gear shop crew tasks pass pals club team ranks crystal solo duo ball vault knockout zone bounty icon'.split()):
+for j,name in enumerate('fox crown ghost cup coin gem _ bell gear shop crew tasks pass pals club team ranks crystal solo duo ball vault knockout zone bounty icon'.split()):
  im=Image.new('RGBA',(100,100));d=ImageDraw.Draw(im)
  if j in (0,2):face([ '#ff8530',y,v][j],50,55,36)
  if j==1:p(y,20,75,11,26,36,45,50,16,64,45,89,26,80,75);box('#ff9421',20,69,80,80);e(r,50,56,8)
@@ -27,7 +27,7 @@ for j,name in enumerate('fox crown ghost cup coin gem power bell gear shop crew 
  if j in (5,17):
   c,b=(('#68ffac','#02b981') if j==5 else ('#ff9aff','#b534ff'))
   p(b,9,40,27,16,73,16,91,40,50,88);p(c,9,40,27,16,73,16,91,40);p(c,34,40,66,40,50,88);p(w,34,40,50,16,66,40)
- if j==6:e('#d3309c',50,52,39);e(v,50,47,37);bolt(w)
+ if j==6:continue
  if j==7:e('#ff9e22',50,78,10);e(y,50,23,10);box(y,23,22,77,72,25);p(y,24,52,76,52,87,75,13,75);e(r,75,25,14)
  if j==8:star(a,50,50,42,9,.72);e(w,50,50,31);e(ink,50,50,15)
  if j==9:
@@ -77,7 +77,7 @@ def write(name,z):
   f.setparams((1,2,N,0,'NONE','NONE'));f.writeframes((np.clip(z,-1,1)*30000).astype('<i2').tobytes())
 for name,notes in [('tap',[76,83]),('whoosh',[52,59,64]),('pick',[69,73,76,81]),('neon',[45,41,48,43,45,41,48,40])]:
  music=name=='neon';beat=.125 if music else (.028 if name=='tap' else .074)
- z=np.zeros(int(N*beat*(128 if music else len(notes)+2)))
+ z=np.zeros(int(N*beat*(132 if music else len(notes)+2)))
  def play(i,m,h,g,drop=0):
   start=int(N*i*beat);u=z[start:start+int(N*h)];t=np.arange(len(u))/N
   q=2*np.pi*(440*2**((m-69)/12)*t+drop*(1-np.exp(-38*t)))
@@ -89,4 +89,8 @@ for name,notes in [('tap',[76,83]),('whoosh',[52,59,64]),('pick',[69,73,76,81]),
   for k,s in enumerate([0,7,12,15 if m in (45,40) else 16,19,12,7,12]):
    play(16*j+2*k,m+s+12,.32,.13)
    play(16*j+2*k+3,m+s+12,.29,.045)
+ if music:
+  end=N*16
+  z[:len(z)-end]+=z[end:]
+  z=z[:end]
  write(name,z)

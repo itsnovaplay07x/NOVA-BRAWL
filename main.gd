@@ -14,18 +14,19 @@ const art=["crystal","solo","duo","ball","vault","knockout","zone","bounty"]
 const colors=["9933e4","37b756","009f9b","f58012","2772dc","e13266","009ed9","833ed3"]
 const summary=["Hold ten crystals until time runs out.","Outlast every rival in a shrinking arena.","Protect your partner and survive together.","Score two goals before the other side.","Break the enemy vault. Guard your own.","Win two rounds with no respawns.","Stay inside the rings to claim territory.","Collect stars by taking down rivals."]
 const avatars=["fox","crown","ghost"]
-var data={"player":"NovaKid","avatar":0,"xp":240,"level":1,"coins":1250,"gems":60,"flux":350,"cups":0,"hero":"PIP","mode":0,"sound":80,"music":45,"vibrate":false,"quality":1,"fps":60,"claimed":false,"used":[],"season":false,"skin":false}
+var data={"player":"NovaKid","avatar":0,"xp":240,"level":1,"coins":0,"gems":0,"cups":0,"hero":"PIP","mode":0,"sound":80,"music":45,"vibrate":false,"quality":1,"fps":60,"claimed":false,"used":[],"season":false,"skin":false}
 var hero=Hero.new()
 var cam=Camera3D.new()
 var ui=Control.new()
 var page:Control
 var history=["Home"]
-var audio=AudioStreamPlayer.new()
+var audio
 var fx=AudioStreamPlayer.new()
 var particles=CPUParticles2D.new()
 var light=DirectionalLight3D.new()
 var t=0.
-var drag=false
+var spin_speed=0.0
+var last_drag=0
 var touch_id=-1
 var play
 var notice
@@ -40,7 +41,9 @@ func save():
 		DirAccess.rename_absolute(profile_path+".new",profile_path)
 func _ready():
 	get_tree().quit_on_go_back=false
-	if config.load(profile_path)==OK:data.merge(config.get_value("lobby","v1",{}),true)
+	if config.load(profile_path)==OK:
+		data.merge(config.get_value("lobby","v1",{}),true)
+		data.erase("flux")
 	var layer:CanvasLayer
 	var bg=MeshInstance3D.new()
 	bg.name="Backdrop"
@@ -88,11 +91,11 @@ func _ready():
 	particles.lifetime=5
 	particles.preprocess=5
 	layer.add_child(ui)
-	add_child(audio)
+	if not audio:
+		audio=preload("res://music.gd").new()
+		add_child(audio)
 	add_child(fx)
-	audio.stream=preload("res://neon.wav")
 	apply_settings()
-	audio.play()
 	get_viewport().size_changed.connect(layout)
 	layout()
 	show_page()
@@ -116,7 +119,7 @@ func layout():
 	particles.position=s/2
 func apply_settings():
 	Engine.max_fps=data.fps
-	audio.volume_db=linear_to_db(data.music*.006)
+	audio.configure(data.music)
 	fx.volume_db=linear_to_db(data.sound*.01)
 	light.shadow_enabled=data.quality>0
 	get_viewport().msaa_3d=[0,1,2][data.quality]
@@ -128,24 +131,59 @@ func sound(name):
 func _process(delta):
 	t+=delta
 	if history.back() in ["Home","PIP"]:
-		cam.position.x=.038*sin(t*.83)
+		if touch_id==-1 and spin_speed!=0:
+			var decay=exp(-5.4*delta)
+			hero.spin=wrapf(hero.spin+spin_speed*(1.0-decay)/5.4,-PI,PI)
+			spin_speed*=decay
+			if abs(spin_speed)<.015:spin_speed=0
 		if is_instance_valid(play) and history.back()=="Home":play.scale=Vector2.ONE*(1+.025*sin(t*4))
+func cancel_spin():
+	touch_id=-1
+	spin_speed=0.0
+
+func start_spin(id,point):
+	if touch_id!=-1 or history.back() not in ["Home","PIP"]:return
+	var local=ui.get_global_transform_with_canvas().affine_inverse()*point
+	if not Rect2(412,100,443,475).has_point(local):return
+	for control in page.get_children():
+		if control is Button and control.mouse_filter!=Control.MOUSE_FILTER_IGNORE:
+			if control.get_global_rect().has_point(point):return
+	touch_id=id
+	spin_speed=0.0
+	last_drag=Time.get_ticks_msec()
+
+func move_spin(id,dx):
+	if touch_id!=id:return
+	var now=Time.get_ticks_msec()
+	var elapsed=clampf((now-last_drag)*.001,1.0/120.0,.08)
+	var angle=dx*.012/ui.scale.x
+	hero.spin=wrapf(hero.spin+angle,-PI,PI)
+	spin_speed=lerpf(spin_speed,clampf(angle/elapsed,-11,11),1-exp(-34*elapsed))
+	last_drag=now
+
+func end_spin(id,canceled):
+	if touch_id!=id:return
+	touch_id=-1
+	if canceled or Time.get_ticks_msec()-last_drag>95:spin_speed=0.0
+
+func _input(event):
+	if touch_id==-1:return
+	if event is InputEventScreenDrag:move_spin(event.index,event.relative.x)
+	elif event is InputEventScreenTouch and not event.pressed:end_spin(event.index,event.canceled)
+	elif event.device!=InputEvent.DEVICE_ID_EMULATION:
+		if event is InputEventMouseMotion:move_spin(-2,event.relative.x)
+		elif event is InputEventMouseButton and not event.pressed:end_spin(-2,event.canceled)
+
 func _unhandled_input(event):
 	if event.is_action_pressed("ui_cancel"):back()
-	if history.back() not in ["Home","PIP"]:return
-	if event is InputEventScreenTouch:
-		if event.pressed:touch_id=event.index
-		elif touch_id==event.index:touch_id=-1
-	if event is InputEventScreenDrag and touch_id==event.index:hero.spin+=event.relative.x*.012
-	if event.device==InputEvent.DEVICE_ID_EMULATION:return
-	if event is InputEventMouseButton:drag=event.pressed
-	if event is InputEventMouseMotion and drag:hero.spin+=event.relative.x*.012
+	if event is InputEventScreenTouch and event.pressed:start_spin(event.index,event.position)
+	if event is InputEventMouseButton and event.device!=InputEvent.DEVICE_ID_EMULATION:
+		if event.button_index==MOUSE_BUTTON_LEFT and event.pressed:start_spin(-2,event.position)
 func _notification(what):
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST and page:back()
 	if what==NOTIFICATION_APPLICATION_PAUSED:
 		save()
-		audio.stream_paused=true
-	if what==NOTIFICATION_APPLICATION_RESUMED:audio.stream_paused=false
+		cancel_spin()
 func back():
 	if is_instance_valid(notice):
 		notice.free()
@@ -210,10 +248,11 @@ func home():
 	pic(b,avatars[data.avatar],-8,-10,87)
 	label(b,data.player,71,0,166,35,26)
 	label(b,"LV "+str(data.level)+"   •   "+str(data.xp)+" XP",70,31,165,30,18,"59f5ff")
-	for a in [["cup",data.cups,296],["coin",data.coins,663],["gem",data.gems,810],["power",data.flux,948]]:
-		b=tile(a[2],32,121,49,ink)
+	for a in [["cup",data.cups,296],["coin",data.coins,696],["gem",data.gems,894]]:
+		var width=121 if a[0]=="cup" else 164
+		b=tile(a[2],32,width,49,ink)
 		pic(b,a[0],-14,-9,62)
-		label(b,a[1],40,0,77,46,25)
+		label(b,a[1],40,0,width-44,46,25)
 	for a in [["bell","Inbox",1090],["gear","Settings",1176]]:
 		b=tile(a[2],22,68,66,cyan,go.bind(a[1]),a[1])
 		pic(b,a[0],5,1,57)
@@ -245,8 +284,7 @@ func show_page():
 		ui.remove_child(page)
 		page.queue_free()
 		sound("whoosh")
-	drag=false
-	touch_id=-1
+	cancel_spin()
 	page=place(Control.new(),ui,0,0,1280,720)
 	var n=history.back()
 	hero.visible=n in ["Home","PIP"]
@@ -279,10 +317,30 @@ func rename_player(index):
 	data.avatar=index
 	save()
 	show_page()
+func toggle_music():
+	if data.music>0:
+		data.last_music=data.music
+		data.music=0
+	else:data.music=maxi(1,int(data.get("last_music",45)))
+	audio.configure(data.music)
+	save()
+	show_page()
+
 func claim(kind):
-	if kind=="claimed":data.coins+=100
-	if kind=="season":data.flux+=50
-	if kind=="skin":data.coins-=250
+	if data.get(kind,true):return
+	match kind:
+		"claimed":
+			if data.used.size()<3:return
+			data.coins+=100
+		"season":
+			if data.used.is_empty():return
+			data.coins+=150
+		"skin":
+			if data.coins<250:
+				toast("You need 250 Coins for this avatar.")
+				return
+			data.coins-=250
+		_:return
 	data[kind]=true
 	save()
 	show_page()
@@ -336,14 +394,24 @@ func details(n):
 				var key=["music","sound"][i]
 				var y=173+i*90
 				label(page,key.to_upper(),221,y,190,57,27)
-				var s=place(HSlider.new(),page,464,y,424,54)
+				var s=place(HSlider.new(),page,464,y,318 if i==0 else 424,54)
 				s.mouse_filter=Control.MOUSE_FILTER_STOP
 				s.value=data[key]
+				if i==0:
+					button("OFF" if data.music==0 else "ON",799,y,103,54,violet if data.music==0 else mint,toggle_music,21).set_meta("action","Music toggle")
 				var l=label(page,str(int(s.value))+"%",918,y,110,59,28)
 				s.value_changed.connect(func(val):
 					l.text=str(int(val))+"%"
+					var muted=data.music==0
 					data[key]=int(val)
-					audio.volume_db=linear_to_db(data.music*.006)
+					if data.music>0:data.last_music=data.music
+					if muted!=(data.music==0):
+						for toggle in page.get_children():
+							if toggle.get_meta("action","")=="Music toggle":
+								toggle.paint=mint if data.music else violet
+								toggle.get_child(0).text="ON" if data.music else "OFF"
+								toggle.queue_redraw()
+					audio.configure(data.music)
 					fx.volume_db=linear_to_db(data.sound*.01)
 					save())
 			for row in [["quality","GRAPHICS",["Low","Medium","High"]],["fps","FRAME RATE",[30,60]],["vibrate","VIBRATION",[false,true]]]:
@@ -359,13 +427,13 @@ func details(n):
 			var season=n=="Season"
 			var key="skin" if shop else ("season" if season else "claimed")
 			var b=tile(266,148,748,431,violet if shop else navy)
-			pic(b,"ghost" if shop else ("power" if season else "coin"),268,5,212)
+			pic(b,"ghost" if shop else "coin",268,5,212)
 			label(b,"DUSK AVATAR" if shop else ("S01   •   SKY RUSH" if season else "MODE SCOUT"),0,209,748,68,43,"ffdf35",true)
-			var description="Local item   •   Wallet: "+str(data.coins)+" coins" if shop else ("Free tier 1   •   Welcome reward" if season else "Select 3 different modes   •   "+str(min(3,data.used.size()))+" / 3")
+			var description="Local item   •   Wallet: "+str(data.coins)+" coins" if shop else ("Tier 1   •   Select a game mode" if season else "Select 3 different modes   •   "+str(min(3,data.used.size()))+" / 3")
 			label(b,description,0,274,748,42,25)
 			if data[key]:label(b,"OWNED" if shop else "CLAIMED",0,320,748,83,35,"61ffcf",true)
-			elif n=="Quests" and data.used.size()<3:button("BROWSE MODES",442,478,396,72,cyan,go.bind("Modes"))
-			else:button("BUY   •   250 COINS" if shop else ("CLAIM   •   50 FLUX" if season else "CLAIM   •   100 COINS"),442,478,396,72,mint,claim.bind(key))
+			elif (season and data.used.is_empty()) or (n=="Quests" and data.used.size()<3):button("BROWSE MODES",442,478,396,72,cyan,go.bind("Modes"))
+			else:button("BUY   •   250 COINS" if shop else ("CLAIM   •   150 COINS" if season else "CLAIM   •   100 COINS"),442,478,396,72,mint,claim.bind(key))
 			label(page,"Offline collection   •   No real-money purchases",0,604,1280,56,24)
 		_:
 			var i=["Friends","Club","Team","Ranks","Inbox"].find(n)
@@ -401,5 +469,4 @@ func run_tests():
 	await shot("tablet")
 	get_tree().quit()
 func _exit_tree():
-	audio.stop()
 	fx.stop()

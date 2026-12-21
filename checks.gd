@@ -14,7 +14,7 @@ func press(action):
 func run():
 	await process_frame
 	if "reload" in OS.get_cmdline_user_args():
-		assert(app.data.player=="Orbit" and app.data.avatar==2 and app.data.mode==7 and app.data.coins==1100 and app.data.hero=="PIP" and app.data.quality==2 and app.data.music==23)
+		assert(app.data.player=="Orbit" and app.data.avatar==2 and app.data.mode==7 and app.data.coins==0 and app.data.gems==0 and app.data.skin and app.data.claimed and app.data.season and app.data.hero=="PIP" and app.data.quality==2 and app.data.music==23)
 		print("Reload OK")
 		app.audio.stop()
 		await create_timer(.65).timeout
@@ -35,16 +35,11 @@ func run():
 	press("‹ BACK")
 	press("Details")
 	press("SELECT")
+	assert(app.data.coins==0 and app.data.gems==0)
 	press("Shop")
 	press("BUY   •   250 COINS")
+	assert(not app.data.skin and app.data.coins==0)
 	app.back()
-	press("Profile")
-	app.edit.text="Orbit"
-	for a in app.avatars:press(a)
-	press("SAVE PROFILE")
-	app.back()
-	press("Season")
-	press("CLAIM   •   50 FLUX")
 	app.back()
 	for i in 8:
 		press("Modes")
@@ -53,25 +48,65 @@ func run():
 	press("Quests")
 	press("CLAIM   •   100 COINS")
 	app.back()
+	press("Season")
+	press("CLAIM   •   150 COINS")
+	app.back()
+	app.claim("season")
+	app.claim("claimed")
+	assert(app.data.coins==250)
+	press("Shop")
+	press("BUY   •   250 COINS")
+	app.back()
+	press("Profile")
+	app.edit.text="Orbit"
+	for a in app.avatars:press(a)
+	press("SAVE PROFILE")
+	app.back()
 	press("Settings")
 	for a in ["LOW","MEDIUM","HIGH","30","60","ON","OFF"]:press(a)
 	for s in app.page.get_children():
 		if s is HSlider:s.value=23
+	var playback=app.audio.get_stream_playback()
+	press("Music toggle")
+	assert(app.audio.stream_paused and app.data.music==0)
+	app.audio.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	assert(app.audio.stream_paused)
+	press("Music toggle")
+	assert(not app.audio.stream_paused and app.data.music==23 and playback==app.audio.get_stream_playback())
+	app.audio.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	assert(app.audio.stream_paused)
+	app.audio.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	assert(not app.audio.stream_paused)
 	app.back()
-	var event=InputEventMouseButton.new()
-	event.pressed=true
-	app._unhandled_input(event)
-	var motion=InputEventMouseMotion.new()
-	motion.relative=Vector2(65,0)
-	app._unhandled_input(motion)
-	assert(app.hero.spin>.5)
-	var touch=InputEventScreenTouch.new()
-	touch.pressed=true
-	app._unhandled_input(touch)
-	var swipe=InputEventScreenDrag.new()
-	swipe.relative=Vector2(100,0)
-	app._unhandled_input(swipe)
-	assert(app.hero.spin>1.9)
+	for screen in ["Home","PIP"]:
+		if screen=="PIP":press("PIP")
+		var camera=app.cam.transform
+		var base=app.hero.stage.transform
+		var initial_time=app.hero.time
+		for direction in [1,-1]:
+			var sum_angle=0.0
+			var touch=InputEventScreenTouch.new()
+			touch.position=app.ui.get_global_transform()*Vector2(640,280)
+			touch.pressed=true
+			app._unhandled_input(touch)
+			var swipe=InputEventScreenDrag.new()
+			swipe.relative=Vector2(direction*50*app.ui.scale.x,0)
+			for i in 24:
+				var before=app.hero.spin
+				app._input(swipe)
+				sum_angle+=angle_difference(before,app.hero.spin)
+			assert(sum_angle*direction>2*TAU)
+			touch.pressed=false
+			app._input(touch)
+			var speed=app.spin_speed
+			assert(speed*direction>0)
+			app._process(.04)
+			assert(abs(app.spin_speed)<abs(speed))
+			await process_frame
+		assert(app.hero.time>initial_time and app.cam.transform==camera and base==app.hero.stage.transform)
+		app.cancel_spin()
+		app.start_spin(3,app.ui.get_global_transform()*Vector2(94,160))
+		assert(app.touch_id==-1)
 	print("Navigation OK")
 	app.audio.stop()
 	app.fx.stop()

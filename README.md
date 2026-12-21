@@ -38,3 +38,11 @@ Keep `games.novabrawl.lobby`, the existing certificate, and the user://nova.cfg 
 ## 0.1.1 candidate
 
 Start with [NOVA ID operations](service/README.md). The lobby now requires email verification. No guest mode is available. Run ANDROID_HOME set to your Android SDK and execute `bash native/prepare.sh` before the Android export to package the Android Keystore bridge. This step modifies the local Godot Android template and saves the original in base.apk. Use an isolated build environment. Run gate_test.gd in a separate empty XDG_DATA_HOME. Releases require explicit approval.
+
+## 0.1.2 lobby and economy
+
+New per-ID device profiles start at zero Coins and Gems. Opening a v0.1.1 profile retains both existing balances and claim flags and removes only the retired currency field. Selecting a mode unlocks the 150-Coin season claim. The three-mode quest still pays 100 Coins. Progress remains local to each profile.
+
+Drag the character on Home or the preview to spin it. Settings includes a Music switch and volume control. Run `godot --headless -s music_test.gd` with a clean XDG_DATA_HOME to check two full loops. The Android template preparation script now packages both the original vault and the audio focus bridge.
+
+Before approving the draft, install over 0.1.1 without clearing data. Check sign-in, saved balances, music after reboot, interruption by another audio app, and two-direction drags while idle animations run on the target phone.
