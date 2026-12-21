@@ -3,3 +3,7 @@
 *.keystore
 *.apk
 *.p12
+password
+*.jks
+*.idsig
+.env*

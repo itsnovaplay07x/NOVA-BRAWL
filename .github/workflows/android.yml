@@ -2,7 +2,7 @@ name: Android
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    tags: ['v*', '!v0.1.0']
 permissions:
   contents: write
 jobs:
@@ -42,18 +42,27 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_USER: nova
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH: /tmp/nova.jks
         run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f /tmp/nova.jks' EXIT
           test -n "$SIGNING_KEY"
           echo "$SIGNING_KEY" | base64 -d > /tmp/nova.jks
-          godot --headless --export-release Android /tmp/Nova.apk
+          godot --headless --export-release Android /tmp/NOVA-BRAWL.apk
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$tools/apksigner" verify --verbose /tmp/Nova.apk
-          "$tools/aapt" dump badging /tmp/Nova.apk | grep "games.novabrawl.lobby"
+          "$tools/apksigner" verify --verbose --print-certs /tmp/NOVA-BRAWL.apk | grep -F 'certificate SHA-256 digest: 0119459b107388a8eaacb06c3c905448e66712df2121ea50e67cf80fa5d01381'
+          "$tools/aapt" dump badging /tmp/NOVA-BRAWL.apk > /tmp/package.txt
+          grep -F "package: name='games.novabrawl.lobby'" /tmp/package.txt
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            grep -F "versionName='${GITHUB_REF_NAME#v}'" /tmp/package.txt
+            code=$(awk -F"'" '/^package:/ {print $4}' /tmp/package.txt)
+            test "$code" -gt 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: Nova
-          path: /tmp/Nova.apk
-      - name: Release approved version
+          path: /tmp/NOVA-BRAWL.apk
+      - name: Stage signed candidate for device testing
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" /tmp/Nova.apk --verify-tag --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" /tmp/NOVA-BRAWL.apk --verify-tag --generate-notes --draft

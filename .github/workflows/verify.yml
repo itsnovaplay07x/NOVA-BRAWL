@@ -1,0 +1,29 @@
+name: Verify published latest Android download
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Compare anonymous HTTPS download with the release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/releases/latest"
+          gh api "$api" > latest.json
+          file=NOVA-BRAWL.apk
+          expected=$(jq -er '.assets[]|select(.name=="NOVA-BRAWL.apk")|.digest|split(":")[1]' latest.json)
+          if [[ $(jq -r .tag_name latest.json) == v0.1.0 ]]; then
+            test "$expected" = a61ec10d6fddfbd14a9e2bdca3b4af22ad9fff45967b74a02ce9a6e9248b26b5
+          fi
+          url="https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$file"
+          test "$(curl --retry 4 --retry-all-errors -fsSL -w '%{http_code}' "$url" -o "$file")" = 200
+          echo "$expected  $file" | sha256sum -c -
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "$file" | grep -F 'certificate SHA-256 digest: 0119459b107388a8eaacb06c3c905448e66712df2121ea50e67cf80fa5d01381'

@@ -22,9 +22,15 @@ godot --headless -s input_test.gd
 With an OpenGL display, run `godot -- test` to write test screenshots under /tmp.
 
 ## Android build
-Install Godot 4.7.2 Android release templates and configure Java 21 and Android SDK paths. Set GODOT_ANDROID_KEYSTORE_RELEASE_PATH, GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD and GODOT_ANDROID_KEYSTORE_RELEASE_USER (nova). Run `godot --headless --export-release Android ../Nova.apk`. Keep the same application ID and signing key and increase versionCode for updates. Clearing data or uninstalling can erase the profile.
+Install Godot 4.7.2 Android release templates and configure Java 21 and Android SDK paths. Set GODOT_ANDROID_KEYSTORE_RELEASE_PATH, GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD and GODOT_ANDROID_KEYSTORE_RELEASE_USER (nova). Run `godot --headless --export-release Android ../NOVA-BRAWL.apk`. Keep the same application ID and signing key and increase versionCode for updates. Clearing data or uninstalling can erase the profile.
 
-The GitHub Actions workflow builds on manual dispatch and creates a release on a version tag beginning with v. Set NOVA_KEYSTORE_BASE64 to the base64 encoded keystore and NOVA_PASSWORD to its password as repository secrets. Keep both private. Use manual builds for Android device QA before tagging. The workflow has not been run on GitHub.
+The GitHub Actions workflow builds on manual dispatch and creates an unpublished draft on a future version tag beginning with v (v0.1.0 uses the original binary). Set NOVA_KEYSTORE_BASE64 to the base64 encoded keystore and NOVA_PASSWORD to its password as repository secrets. Keep both private. Use manual builds for Android device QA before tagging. Signing requires repository secrets. Never publish until physical device testing is confirmed.
 
 ## Release checks still needed
 Install on Android using adb install -r Nova.apk, test physical cutouts and gesture navigation, verify the keyboard, sound and vibration, profile CPU/GPU and memory on Snapdragon 6s Gen 3, and confirm an in-place update retains save data. No multiplayer or matchmaking is included.
+
+## Phase 1 release continuity
+
+The v0.1.0 binary comes from original commit 417e16c. Its SHA-256 is `a61ec10d6fddfbd14a9e2bdca3b4af22ad9fff45967b74a02ce9a6e9248b26b5`. Keep the asset name `NOVA-BRAWL.apk`. Mark the approved stable release as latest when publishing. The anonymous download verification workflow runs on publication.
+
+Keep `games.novabrawl.lobby`, the existing certificate, and the user://nova.cfg lobby/v1 schema. Increment versionCode over the previous release. Migrate existing saves before changing fields. Test an in-place upgrade without uninstalling and compare profile, progression, mode, balances and settings before approval.
