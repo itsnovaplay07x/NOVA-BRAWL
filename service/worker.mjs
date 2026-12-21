@@ -19,7 +19,7 @@ async function deliver(env,email,code,purpose){
   const action=purpose==="delete"?"confirm permanent deletion of your NOVA ID":"sign in to NOVA BRAWL";
   const textContent="Use this code to "+action+": "+code+". Expires in 5 minutes. Never share it. If you did not request this, ignore this email.";
   const htmlContent=`<div style="background:#191639;padding:32px;font:17px Arial;color:white"><h1 style="color:#ffcf27">NOVA <span style="color:#57faff">ID</span></h1><p>Use this code to ${action}.</p><div style="background:#5630cd;text-align:center;padding:20px;font:bold 32px monospace;letter-spacing:5px">${code}</div><p>Expires in 5 minutes. Never share your code.</p><small>If you did not request this, ignore this email.</small></div>`;
-  const res=await fetch("https://api.brevo.com/v3/smtp/email",{method:"POST",redirect:"error",signal:AbortSignal.timeout(10000),
+  const res=await fetch("https://api.brevo.com/v3/smtp/email",{method:"POST",redirect:"manual",signal:AbortSignal.timeout(10000),
     headers:{"api-key":env.BREVO_KEY,"content-type":"application/json"},
     body:JSON.stringify({sender:{name:"NOVA ID",email:env.BREVO_FROM},to:[{email}],subject:"NOVA ID • "+(purpose==="delete"?"Deletion confirmation":"Your sign-in code"),textContent,htmlContent,headers:{"X-Mailin-custom":"nova-id"}})});
   return res.status===201 && !!(await res.json()).messageId;
