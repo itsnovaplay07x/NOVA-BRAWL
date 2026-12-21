@@ -1,0 +1,64 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+4 drags, size, alpha, floating, profile restart & isolation OK
+3 touch indices, manual, Super, cancel, tap, pause OK
+Gem Battle winner 1 score [0, 15] duration 58s / CPU 1004ms
+nodes 130 orphans 0.0 static bytes 48799677
+Solo Survival winner 2 score [0, 0] duration 12s / CPU 636ms
+nodes 130 orphans 0.0 static bytes 48632491
+Duo Survival winner 1 score [0, 0] duration 24s / CPU 168ms
+nodes 130 orphans 0.0 static bytes 48796695
+Battle Ball winner 0 score [2, 1] duration 45s / CPU 362ms
+nodes 130 orphans 0.0 static bytes 48830207
+Vault Raid winner 0 score [17950, 0] duration 77s / CPU 632ms
+nodes 130 orphans 0.0 static bytes 48827091
+Knockout winner 0 score [2, 0] duration 16s / CPU 140ms
+nodes 130 orphans 0.0 static bytes 49427355
+Control Zone winner 1 score [54.400000000001, 100.0] duration 52s / CPU 392ms
+nodes 130 orphans 0.0 static bytes 48645933
+Bounty Hunt winner 0 score [131, 118] duration 150s / CPU 1207ms
+nodes 130 orphans 0.0 static bytes 48951329
+Battle flow OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PIP damage 2160 heal 0
+TITAN damage 3960 heal 0
+VOLT damage 4800 heal 0
+SHADOW damage 3060 heal 0
+MEDIX damage 600 heal 520
+Rules OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+0 seconds PIP/TITAN/VOLT/SHADOW/MEDIX [74, 58, 61, 60, 52]
+1 seconds PIP/TITAN/VOLT/SHADOW/MEDIX [18, 19, 13, 14, 9]
+2 seconds PIP/TITAN/VOLT/SHADOW/MEDIX [26, 25, 14, 17, 27]
+3 seconds PIP/TITAN/VOLT/SHADOW/MEDIX [31, 21, 134, 26, 24]
+4 seconds PIP/TITAN/VOLT/SHADOW/MEDIX [39, 29, 14, 16, 24]
+5 seconds PIP/TITAN/VOLT/SHADOW/MEDIX [22, 15, 16, 25, 14]
+6 seconds PIP/TITAN/VOLT/SHADOW/MEDIX [71, 44, 43, 40, 39]
+7 seconds PIP/TITAN/VOLT/SHADOW/MEDIX [150, 150, 150, 150, 150]
+40 complete
+Continuous playback OK
+Touch routing OK
+Gate and migration OK
+PIP | PIP | pivot degrees [1265.1, -1265.1]
+PIP | Preview | pivot degrees [1265.1, -1265.1]
+PIP | Home | pivot degrees [1265.1, -1265.1]
+TITAN | TITAN | pivot degrees [1265.1, -1265.1]
+TITAN | Preview | pivot degrees [1265.1, -1265.1]
+TITAN | Home | pivot degrees [1265.1, -1265.1]
+VOLT | VOLT | pivot degrees [1265.1, -1265.1]
+VOLT | Preview | pivot degrees [1265.1, -1265.1]
+VOLT | Home | pivot degrees [1265.1, -1265.1]
+SHADOW | SHADOW | pivot degrees [1265.1, -1265.1]
+SHADOW | Preview | pivot degrees [1265.1, -1265.1]
+SHADOW | Home | pivot degrees [1265.1, -1265.1]
+MEDIX | MEDIX | pivot degrees [1265.1, -1265.1]
+MEDIX | Preview | pivot degrees [1265.1, -1265.1]
+MEDIX | Home | pivot degrees [1265.1, -1265.1]
+PASS input, rotation, ten abilities, purchases, favorites and profile isolation
+Navigation OK
+Reload OK
+PASS cooldown 59/60 seconds and daily cap 270/271
+PASS D1 registration, returning account, isolated accounts, expiry, 5 tries, replacement, atomic replay, rotation/retry, logout, deletion and throttling
+30 rendered frames / llvmpipe (LLVM 19.1.7, 256 bits) / 1280x720 low / median ms 176.858 p95 ms 412.545 draws 215.0 primitives 108109.0

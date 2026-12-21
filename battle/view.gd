@@ -77,7 +77,7 @@ func stop():
 	a.particles.show()
 	a.get_viewport().scaling_3d_scale=1.
 	a.layout()
-	a.audio.track("")
+	if a.audio.is_inside_tree():a.audio.track("")
 func leave():
 	a.history.pop_back()
 	a.show_page()
