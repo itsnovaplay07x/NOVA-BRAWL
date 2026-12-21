@@ -27,7 +27,8 @@ func run():
 	assert(app.data.mode==1 and app.history.back()=="Home")
 	await create_timer(.4).timeout
 	await tap(Vector2(1066,628))
-	assert(is_instance_valid(app.notice))
+	assert(app.battle.state=="intro")
+	app.battle.leave()
 	print("Touch routing OK")
 	app.audio.stop()
 	await create_timer(.7).timeout

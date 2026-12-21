@@ -1,6 +1,7 @@
 extends Node3D
 const R=preload("res://roster.gd")
 var library=preload("res://collection.gd").new()
+var battle
 var arena
 const Hero=preload("res://model.gd")
 const Tile=preload("res://tile.gd")
@@ -26,6 +27,7 @@ var history=["Home"]
 var audio
 var fx=AudioStreamPlayer.new()
 var particles=CPUParticles2D.new()
+var rim
 var light=DirectionalLight3D.new()
 var t=0.
 var spin_speed=0.0
@@ -76,7 +78,7 @@ func _ready():
 	light.light_energy=.89
 	light.shadow_opacity=.46
 	light.shadow_blur=2.5
-	var rim=DirectionalLight3D.new()
+	rim=DirectionalLight3D.new()
 	add_child(rim)
 	rim.rotation_degrees=Vector3(-20,152,0)
 	rim.light_color=Color("70eeff")
@@ -178,6 +180,9 @@ func end_spin(id,canceled):
 	if canceled or Time.get_ticks_msec()-last_drag>95:spin_speed=0.0
 
 func _input(event):
+	if battle:
+		if battle.controls.route(event):get_viewport().set_input_as_handled()
+		return
 	if history.back()=="Brawlers" and library.route(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -202,9 +207,13 @@ func _unhandled_input(event):
 func _notification(what):
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST and page:back()
 	if what==NOTIFICATION_APPLICATION_PAUSED:
+		if battle and battle.state=="fight":battle.back()
 		save()
 		cancel_spin()
 func back():
+	if battle:
+		battle.back()
+		return
 	if is_instance_valid(notice):
 		notice.free()
 	elif history.size()>1:
@@ -299,8 +308,11 @@ func home():
 	label(b,"SELECT MODE",83,6,383,28,18,"68ffff")
 	label(b,modes[m].to_upper(),81,30,388,54,35,"ffffff",true)
 	label(b,"›",458,1,69,78,56)
-	play=button("PLAY",918,585,326,106,yellow,toast.bind("Battles arrive in a future phase. Lobby preview only."),65)
+	play=button("PLAY",918,585,326,106,yellow,go.bind("Battle"),65)
 func show_page():
+	if battle:
+		battle.stop()
+		battle=null
 	if arena:
 		arena.stop()
 		arena=null
@@ -317,6 +329,10 @@ func show_page():
 	hero.set_process(hero.visible)
 	page.position.y=22
 	page.create_tween().tween_property(page,"position:y",0.,.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if n in ["Battle","Editor"]:
+		battle=place(preload("res://battle/view.gd").new(),page,0,0,1280,720)
+		battle.setup(self,n=="Editor")
+		return
 	if n=="Home":
 		home()
 		return
@@ -403,7 +419,7 @@ func details(n):
 				if i==data.mode:label(b,"ACTIVE",4,7,87,29,18,"ffdc33")
 				b.scale=Vector2.ONE*.82
 				b.create_tween().tween_property(b,"scale",Vector2.ONE,.19+i*.025).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			label(page,"PREVIEW ONLY   •   Tap a card to set your lobby mode",0,636,1280,56,26)
+			label(page,"OFFLINE   •   Choose a mode, then press PLAY to face bots",0,636,1280,56,26)
 		"Profile":
 			var b=tile(214,149,852,438,navy)
 			pic(b,avatars[data.avatar],61,48,175)
@@ -421,7 +437,16 @@ func details(n):
 				var pick=tile(535+i*158,324,122,109,yellow if i==data.avatar else violet,rename_player.bind(i),avatars[i])
 				pic(pick,avatars[i],10,-2,102)
 			button("SAVE PROFILE",536,472,436,77,mint,rename_player.bind(data.avatar))
+		"Controls":
+			tile(244,155,792,450,navy)
+			button("EDIT CONTROLS",375,197,530,86,mint,go.bind("Editor"),39)
+			for row in 2:
+				var k=["difficulty","resolution"][row]
+				label(page,["BOT SKILL","3D SCALE"][row],258,335+row*106,205,64,25)
+				for i in 3:
+					button([["EASY","NORMAL","HARD"],["65%","80%","100%"]][row][i],470+i*177,335+row*106,159,64,mint if data.get(k,row+1)==i else violet,update.bind(k,i),23)
 		"Settings":
+			button("CONTROLS",1102,163,164,64,cyan,go.bind("Controls"),21)
 			if account_requested.has_connections():button("NOVA ID",1030,35,203,63,violet,account_requested.emit,25)
 			tile(192,131,896,530,navy)
 			for i in 2:
@@ -500,5 +525,6 @@ func run_tests():
 	await shot("tablet")
 	get_tree().quit()
 func _exit_tree():
+	if battle:battle.stop()
 	if arena:arena.stop()
 	fx.stop()

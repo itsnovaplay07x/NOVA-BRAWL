@@ -51,3 +51,13 @@ func _exit_tree():
 	if requested:bridge.release()
 	requested=false
 	stop()
+
+var lobby_time=0.
+func track(key):
+	var next=load("res://battle/"+key+".wav") if key else preload("res://neon.wav")
+	if stream==next:return
+	if stream==preload("res://neon.wav"):lobby_time=get_playback_position()
+	stop()
+	stream=next
+	sync_playback()
+	if not key and playing:seek(lobby_time)

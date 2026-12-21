@@ -78,7 +78,17 @@ func soft(c,x,y,z,a,b,h,r=0.0,f=1.0):
 	loft(c,x,y,z,rows,r,0,20,f)
 func band(c,x,y,z,a,b,h,r=0.0,p=0.0,f=.6):
 	loft(c,x,y,z,[[-b,0,0],[-b,.87*a,.87*h],[-b*.76,a,h],[b*.76,a,h],[b,.87*a,.87*h],[b,0,0]],r,p,16,f)
+var prototype
 func _ready():
+	if prototype:
+		add_child(turn)
+		rig.free()
+		rig=prototype[0].duplicate()
+		ids=prototype[1]
+		rests=prototype[2]
+		turn.add_child(rig)
+		rig.visible=true
+		return
 	mat.vertex_color_use_as_albedo=true
 	mat.roughness=.69
 	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
