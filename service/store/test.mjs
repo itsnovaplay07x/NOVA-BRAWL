@@ -6,8 +6,16 @@ import {packs,now} from './shared.mjs'
 const KEY=crypto.randomUUID(),PEPPER=crypto.randomUUID(),h=await signer(PEPPER),ADMIN_EMAIL='admin@example.invalid'
 const common={modules:true,modulesRules:[{type:'ESModule',include:['**/*.mjs']}],compatibilityDate:'2025-09-01'}
 let offline=false
+const events=new Map()
+async function forward(req){
+ if(offline)return new Response(null,{status:503})
+ const body=await req.clone().text()
+ const {id,action}=JSON.parse(body)
+ events.set(id+action,{method:'POST',body,headers:{signature:req.headers.get('signature')}})
+ return (await mf.getWorker('bridge')).fetch(req)
+}
 const mf=new Miniflare({workers:[
- {...common,name:'store',scriptPath:'store/api.mjs',bindings:{KEY,ADMIN_EMAIL},d1Databases:{DB:'store'},serviceBindings:{ID:'nova',BRIDGE:async req=>offline?new Response(null,{status:503}):(await mf.getWorker('bridge')).fetch(req)}},
+ {...common,name:'store',scriptPath:'store/api.mjs',bindings:{KEY,ADMIN_EMAIL},d1Databases:{DB:'store'},serviceBindings:{ID:'nova',BRIDGE:forward}},
  {...common,name:'nova',scriptPath:'worker.mjs',bindings:{PEPPER},d1Databases:{DB:'nova'}},
  {...common,name:'bridge',scriptPath:'store/bridge.mjs',bindings:{KEY},d1Databases:{DB:'nova'}}]})
 try{
@@ -60,7 +68,32 @@ assert.equal(snapshot.wallet.gems,10895)
 assert.equal(snapshot.wallet.coins,4075)
 console.log('PASS six packs 7305 -> 10895, concurrent retries, duplicate events, outage')
 await new Promise(r=>setTimeout(r,61000)) // respect NOVA ID IP limits
-for(const o of (await state()).orders)assert.equal((await act('refund',o.id)).delivery,'reversed')
+const delivered=(await state()).orders
+const ledger=()=>db.prepare("SELECT count(*) n,sum(gems) net,sum(coins) coins FROM brawl_qa_log").first()
+assert.deepEqual(await ledger(),{n:6,net:3590,coins:0})
+for(const o of delivered){
+ assert.equal((await act('refund',o.id)).delivery,'reversed')
+ const reversal=events.get(o.id+'reverse')
+ const send=event=>bridge.fetch('https://private/delivery',event)
+ // Concurrent byte-for-byte retries after the original reversal committed.
+ const replay=await Promise.all([send(reversal),send(reversal)])
+ assert.deepEqual(replay.map(r=>r.status),[200,200])
+ assert.equal((await send({...reversal,body:reversal.body+' '})).status,403)
+ // A delayed credit with a fresh valid signature must not undo a refund.
+ const credit=events.get(o.id+'credit')
+ const signed=async changes=>{
+  const body=JSON.stringify({...JSON.parse(credit.body),at:now(),...changes})
+  const signature=(await import('node:crypto')).createHmac('sha256',KEY).update(body).digest('base64')
+  return (await send({method:'POST',body,headers:{signature}})).status
+ }
+ assert.equal(await signed({}),200)
+ assert.equal(await signed({at:now()-120}),403)
+ assert.equal(await signed({price:1}),403)
+ assert.equal(await signed({uid:admin.uid}),409)
+}
+assert.deepEqual(await ledger(),{n:12,net:0,coins:0})
+assert.equal((await db.prepare('SELECT rev FROM brawl_qa_wallet').first()).rev,100)
+console.log('PASS six double-refund replays and delayed credits, stale events, price and owner mismatches. 12 ledger entries, net zero.')
 for(const a of ['failed','cancelled','timeout','pending']){
  const o=await buy(30)
  assert.equal((await act(a,o.id)).status,a)
