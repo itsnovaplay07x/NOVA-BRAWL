@@ -39,7 +39,8 @@ export default {async fetch(req,e){
  if(op==='state'){
  const w=await auth('wallet')
  if(!w?.wallet)return deny(503)
- return reply({uid,admin,enabled,authorized:!!role?.buyer&&w.test_wallet,test:w.test_wallet,gems:w.wallet.gems,packs:[...packs],
+ const name=e.UI?(await e.UI.prepare("SELECT display_name FROM links JOIN users ON users.id=links.user_id WHERE users.nova_id=? AND links.app_id='nova-brawl' AND links.verified=1 AND links.player_id=?").bind(uid,uid).first())?.display_name:null
+ return reply({name,uid,admin,enabled,authorized:!!role?.buyer&&w.test_wallet,test:w.test_wallet,gems:w.wallet.gems,packs:[...packs],
  orders:(await q('SELECT * FROM orders WHERE uid=? OR ?=1 ORDER BY created DESC LIMIT 100',uid,+admin).all()).results,
  audit:admin?(await q('SELECT * FROM audit ORDER BY rowid DESC LIMIT 100').all()).results:[]})
  }

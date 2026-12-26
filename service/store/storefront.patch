@@ -1,0 +1,89 @@
+--- a/src/web/main.tsx
++++ b/src/web/main.tsx
+@@ -1,2 +1,3 @@
++import {Nova} from './nova';
+ import React, { useCallback, useEffect, useRef, useState } from 'react';
+ import { createRoot } from 'react-dom/client';
+@@ -34,5 +35,5 @@
+       <div className="buy-row">
+         <div><b>{inr(p.price)}</b>{p.original && <s>{inr(p.original)}</s>}<em>indicative price</em></div>
+-        <button className="btn" disabled>Coming soon</button>
++        {p.appId==='nova-brawl' && p.id.startsWith('nb-gems-')?<A className="btn" to={'/test/'+p.id.slice(8)}>Test pack</A>:<button className="btn" disabled>Coming soon</button>}
+       </div>
+     </article>
+@@ -215,8 +216,8 @@
+   return <>
+     <Defs />
+-    {!cat.purchasesOpen && <div className="testbar">Purchases coming soon</div>}
+-    <nav><A to="/" className="brand"><img src="/logo-mark.webp" alt="" width="34" height="40" />ONTRIVIA <span>STORE</span></A><div>{cat.apps.map(a => <A key={a.id} to={`/app/${a.id}`} aria-current={path === `/app/${a.id}` ? 'page' : undefined}>{a.name}</A>)}</div><A to="/account" className="account">{me.user ? 'Account' : 'Sign in'}</A></nav>
++    {!cat.purchasesOpen && <div className="testbar">TEST MODE · No real purchases</div>}
++    <nav><A to="/" className="brand"><img src="/logo-mark.webp" alt="" width="34" height="40" />ONTRIVIA <span>STORE</span></A><div>{cat.apps.map(a => <A key={a.id} to={`/app/${a.id}`} aria-current={path === `/app/${a.id}` ? 'page' : undefined}>{a.name}</A>)}</div><A to="/account" className="account">NOVA ID</A></nav>
+     <main key={path}>
+-      {path === '/' ? <Home {...props} /> : app ? <Storefront app={app} {...props} /> : path === '/account' ? <Account cat={cat} me={me} reload={reload} /> : path === '/support' ? <Support />
++      {path === '/' ? <Home {...props} /> : app ? <Storefront app={app} {...props} /> : path === '/account'||path.startsWith('/test/') ? <Nova sku={Number(path.slice(6))} /> : path === '/support' ? <Support />
+         : legal ? <div className="page narrow"><h1>{legal[0]}</h1>{legal[1].map(t => <p key={t}>{t}</p>)}<p className="fine">DRAFT. Not yet reviewed or approved.</p></div>
+         : <div className="page"><h1>Page not found</h1><A to="/">Back to the store</A></div>}
+--- a/src/web/admin.tsx
++++ b/src/web/admin.tsx
+@@ -1,2 +1,3 @@
++import {Nova,nova} from './nova';
+ import React, { useEffect, useRef, useState } from 'react';
+ import { createRoot } from 'react-dom/client';
+@@ -37,9 +38,9 @@
+ 
+ function Admin() {
+-  const [d, setD] = useState<any>(null), [state, setState] = useState<'load' | 'login' | 'ok'>('load'), [tab, setTab] = useState('Overview'), [edit, setEdit] = useState<any>(null), [msg, setMsg] = useState('');
++  const [d, setD] = useState<any>(null), [state, setState] = useState<'load' | 'login' | 'ok'>('load'), [tab, setTab] = useState('NOVA ID'), [edit, setEdit] = useState<any>(null), [msg, setMsg] = useState('');
+   const load = () => api('/admin/overview').then(x => { setD(x); setState('ok'); }).catch(() => setState('login'));
+   useEffect(() => { load(); }, []);
+   if (state === 'load') return <p className="page">Loading…</p>;
+-  if (state === 'login') return <Login done={load} />;
++  if (state === 'login') return <Nova admin done={load} />;
+   const post = async (path: string, body: any) => { setMsg(''); try { await api('/admin' + path, body); setEdit(null); setMsg('Saved.'); await load(); } catch (e: any) { setMsg(e.message); } };
+   const table = (head: string[], rows: any[][]) => <div className="scroll"><table><thead><tr>{head.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.length ? rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>) : <tr><td colSpan={head.length}>Nothing yet.</td></tr>}</tbody></table></div>;
+@@ -52,8 +53,8 @@
+     fields={[['id', 'ID'], ['app_id', 'App', d.apps.map((a: any) => a.id)], ['name', 'Name'], ['description', 'Description'], ['category', 'Category'], ['kind', 'Kind', ['consumable', 'durable', 'subscription']], ['contents', 'Contents'], ['bonus', 'Bonus reward'], ['art', 'Built-in art', ['gems', 'chest', 'vault', 'coins', 'skin', 'weapon', 'pass', 'core']], ['image_key', 'Uploaded image key'], ['price', 'Price ₹', 'number'], ['sale', 'Offer price ₹', 'number'], ['sale_starts', 'Offer starts', 'date'], ['sale_ends', 'Offer ends', 'date'], ['status', 'Status', ['hidden', 'preview', 'live']], ['popular', 'Popular', 'check']]} />;
+   return <div className="page">
+-    <h1>Store admin</h1><p>{d.me.email} · {d.me.role} {btn('Sign out', async () => { await api('/auth/logout', { scope: 'admin' }); setState('login'); })}</p>
+-    <div className="chips">{['Overview', 'Products', 'Apps', 'Orders', 'Banners', 'Support', 'Settings', 'Audit'].map(t => <button key={t} aria-pressed={tab === t} onClick={() => { setTab(t); setEdit(null); }}>{t}</button>)}</div>
++    <h1>Store admin</h1><p>{d.me.email} · {d.me.role} {btn('Sign out', async () => { await nova('logout');location.reload(); })}</p>
++    <div className="chips">{['NOVA ID', 'Overview', 'Products', 'Apps', 'Orders', 'Banners', 'Support', 'Settings', 'Audit'].map(t => <button key={t} aria-pressed={tab === t} onClick={() => { setTab(t); setEdit(null); }}>{t}</button>)}</div>
+     <p role="status" className="status">{msg}</p>
+-    {tab === 'Overview' && <><h2>Revenue (paid orders)</h2>{table(['App', 'Mode', 'Orders', 'Revenue'], d.revenue.map((r: any) => [r.app_id, r.test_mode ? 'TEST' : 'Live', r.n, inr(r.paise)]))}<p>Awaiting delivery, among latest 100 orders: {d.orders.filter((o: any) => o.delivery === 'pending' || o.delivery === 'revoke_pending').length}</p></>}
++    {tab === 'NOVA ID' && <Nova admin />}{tab === 'Overview' && <><h2>Revenue (paid orders)</h2>{table(['App', 'Mode', 'Orders', 'Revenue'], d.revenue.map((r: any) => [r.app_id, r.test_mode ? 'TEST' : 'Live', r.n, inr(r.paise)]))}<p>Awaiting delivery, among latest 100 orders: {d.orders.filter((o: any) => o.delivery === 'pending' || o.delivery === 'revoke_pending').length}</p></>}
+     {tab === 'Products' && <>{edit ? product : <>{btn('New product', () => setEdit({ app_id: d.apps[0].id, status: 'hidden', kind: 'consumable', art: 'gems' }))} <label>Upload artwork<input type="file" accept="image/webp,image/avif,image/png,image/jpeg" onChange={e => e.target.files?.[0] && upload(e.target.files[0])} /></label></>}
+       {table(['Name', 'App', 'Price', 'Status', ''], d.products.map((p: any) => [p.name, p.app_id, inr(p.price_paise), p.status, btn('Edit', () => { setEdit({ ...p, price: p.price_paise / 100, sale: p.sale_price_paise ? p.sale_price_paise / 100 : '' }); scrollTo(0, 0); })]))}</>}
+--- a/src/web/styles.css
++++ b/src/web/styles.css
+@@ -82,2 +82,3 @@
+ @media(max-width:340px){.hero h1{font-size:2.1rem}.buy-row b{font-size:1.1rem}}
+ .hero-copy{max-width:40rem}@media(max-width:340px){.app-head h1{font-size:1.7rem}}
++.nova{max-width:760px;overflow-wrap:anywhere}.nova form{max-width:440px;margin:auto}.nova .card{margin:16px 0;height:auto}.nova .card p{white-space:pre-line}.nova button{margin:6px 8px 6px 0}.nova .testbar{margin-bottom:20px}.nova input{max-width:100%;display:block;margin:12px 0}.nova strong{color:#8ef0ff}.nova h2{margin-top:24px}
+--- a/src/worker/index.ts
++++ b/src/worker/index.ts
+@@ -224,4 +224,5 @@
+   }
+   if (path.startsWith('/admin/')) {
++    if (env.APP_ENV==='staging' && (env as any).stageAdmin) return adminRoutes(req,env,path.slice(6),{email:(env as any).stageAdmin,role:'editor'});
+     const u = await session(req, env, 'admin');
+     const role = u && await adminRole(env, u.email);
+--- a/package.json
++++ b/package.json
+@@ -1,3 +1,3 @@
+-{"name":"ontrivia-store","version":"1.1.0","private":true,"type":"module",
+-"scripts":{"build":"node scripts/build.mjs","test":"npm run build && node test/flows.mjs","dev":"npm run build && node scripts/local.mjs","deploy":"npm run build && wrangler pages deploy dist"},
++{"name":"ontrivia-store","version":"1.2.0","private":true,"type":"module",
++"scripts":{"build":"node scripts/build.mjs","test":"npm run build && node test/flows.mjs","dev":"npm run build && node scripts/local.mjs","deploy":"echo staging-only && exit 1"},
+ "dependencies":{"react":"19.2.8","react-dom":"19.2.8"},"devDependencies":{"esbuild":"^0.25.0","wrangler":"^4.0.0"}}
+--- a/public/sw.js
++++ b/public/sw.js
+@@ -1,7 +1,7 @@
+ // Caches only static files. API responses, admin and media are never cached here.
+-const C='ot-v1.1.1';
++const C='ot-v1.2.0';
+ self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.add('/')));self.skipWaiting()});
+ self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x))))));
+ self.addEventListener('fetch',e=>{const u=new URL(e.request.url);
+- if(e.request.method!=='GET'||u.origin!==location.origin||/^\/(api|media|admin)/.test(u.pathname))return;
++ if(e.request.method!=='GET'||u.origin!==location.origin||/^\/(nova|api|media|admin)/.test(u.pathname))return;
+  e.respondWith(fetch(e.request).then(r=>{if(r.ok){const x=r.clone();caches.open(C).then(c=>c.put(e.request,x))}return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('/'))))});
