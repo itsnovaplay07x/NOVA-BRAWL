@@ -92,6 +92,7 @@ func stop():
 	a.cam.transform=restore_camera
 	a.cam.size=original_size
 	a.hero.stage.show()
+	a.hero.speed=0.
 	a.hero.turn.scale=Vector3.ONE*(.93 if index==4 else 1.0)
 	a.hero.turn.position=Vector3.ZERO
 	a.hero.spin=0
@@ -219,6 +220,7 @@ func _process(dt):
 		player=dash_start.lerp(dash_end,1-dash_time/.25)
 	else:
 		var move=(axis+Input.get_vector("ui_left","ui_right","ui_up","ui_down")).limit_length()
+		a.hero.speed=move.length()
 		if move.length()>.12:
 			player=bounds(player+move*R.SPEED[index]*dt)
 			if a.hero.action<=0:a.hero.spin=atan2(move.x,move.y)

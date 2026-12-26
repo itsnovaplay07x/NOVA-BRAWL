@@ -12,7 +12,7 @@ const RELOAD=[.76,1.15,1.35,.62,.9]
 const ATTACK=["Energy Blaster","Heavy Punch","Lightning Shot","Shadow Blades","Energy Pulse"]
 const ULT=["Plasma Burst","Earthquake Smash","Thunder Strike","Phantom Dash","Healing Zone"]
 const ABILITY=["Explodes around the nearest target.","Slams the ground and knocks nearby targets back.","Calls lightning down in a long, piercing line.","Dashes through enemies, cutting every target in the path.","Restores health to nearby allies over time."]
-const BIO=["Sky Patrol’s smallest pilot flies straight into trouble. Pip’s plasma blaster makes a big first impression.","A gentle scrapyard giant who builds bridges on his days off. Those steel fists can level a city block.","A storm chaser with a pinpoint aim. Volt keeps a list of every shot she’s missed. It’s very short.","This midnight courier never takes the stairs. Twin moon blades leave a violet streak across the rooftops.","A fearless rescue drone with a very strict bedtime policy. Medix patches up allies between jokes."]
+const BIO=["Sky Patrol’s smallest pilot flies straight into trouble. Pip’s plasma blaster makes a big first impression.","A gentle scrapyard giant who builds bridges on his days off. Those steel fists can level a city block.","A storm chaser with a pinpoint aim. Volt keeps a list of every shot she’s missed. It’s very short.","This midnight courier never takes the stairs. Twin moon blades leave a violet streak across the rooftops.","A fearless field medic with a very strict bedtime policy. Medix patches up allies between jokes."]
 const PRICES=[20,50,100,200,350,500,800,1250,1875,2800]
 static func stat(base,level):
 	return roundi(base*(1.0+.1*maxi(0,level-1)))

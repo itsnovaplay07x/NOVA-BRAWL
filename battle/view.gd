@@ -140,7 +140,28 @@ func result():
 	a.label(a.page,"DRAW" if tie else "VICTORY" if win else "DEFEAT",0,33,1280,110,87,a.yellow if win else "ffffff",true)
 	var detail="PLACE #"+str(s.rank) if s.survival else "%d  :  %d"%s.scores
 	a.label(a.page,"%s     /     %s     /     %ds"%[s.map.NAMES[s.mode],detail,s.elapsed],0,145,1280,50,30)
-	a.pic(a.page,("skin" if a.shop.equipped(me.k) else "portrait")+str(me.k),161,218,294)
+	var frame=SubViewportContainer.new()
+	a.place(frame,a.page,123,194,358,358)
+	var view=SubViewport.new()
+	view.size=Vector2i(358,358)
+	view.own_world_3d=true
+	view.transparent_bg=true
+	frame.add_child(view)
+	var cam=Camera3D.new()
+	view.add_child(cam)
+	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+	cam.size=5.6
+	cam.position=Vector3(0,3.2,10)
+	cam.look_at(Vector3(0,2.3,0))
+	var key=DirectionalLight3D.new()
+	view.add_child(key)
+	key.rotation_degrees=Vector3(-30,-25,0)
+	var end_model=a.Hero.new()
+	end_model.prototype=field.models[0].prototype
+	end_model.index=me.k
+	end_model.outcome=0 if tie else (1 if win else -1)
+	end_model.spin=.24
+	view.add_child(end_model)
 	for i in 5:
 		var row=a.tile(496,215+63*i,572,53,a.navy)
 		a.label(row,["Eliminations","Damage dealt","Damage taken","Healing","Objective • "+["gems","boosts","boosts","goals","damage","wins","seconds","stars"][s.mode]][i],8,0,345,49,23)
@@ -211,6 +232,7 @@ func events():
 			field.models[e[3]].trigger(e[0]=="super")
 			if e[1].distance_to(focus)<9:cue("skill%d_%d"%[e[2],int(e[0]=="super")],1. if e[3]==0 else .24)
 			continue
+		if e[0]=="hit" and e[3]>=0:field.models[e[3]].hurt=1.
 		if e[0]=="hit" and e[1].distance_to(focus)<8:cue("battle/impact",.45)
 		if pool.size():
 			var fx=pool.pop_back()
@@ -266,6 +288,7 @@ func render(dt):
 	field.ground.visible=not s.overtime
 	for b in s.actors:
 		var model=field.models[b.id]
+		model.speed=b.v.length()/R.SPEED[b.k]
 		model.visible=b.hp>0 and s.visible_to(watch,b)
 		model.set_process(model.visible and (overview or focus.distance_to(b.p)<15))
 		model.position=field.xyz(b.p,absf(sin(s.elapsed*13))*.12*b.v.length()/5.)

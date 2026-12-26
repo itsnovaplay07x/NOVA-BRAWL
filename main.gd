@@ -452,7 +452,19 @@ func details(n):
 				label(page,["BOT SKILL","3D SCALE"][row],258,335+row*106,205,64,25)
 				for i in 3:
 					button([["EASY","NORMAL","HARD"],["65%","80%","100%"]][row][i],470+i*177,335+row*106,159,64,mint if data.get(k,row+1)==i else violet,update.bind(k,i),23)
+		"Art credits":
+			tile(117,124,1045,528,navy)
+			var credits=[["PIP", "Game Ready Low Poly Tactical Character", "DanlyVostok", "https://sketchfab.com/3d-models/game-ready-low-poly-tactical-character-68213c7d97a04b1b963599180210f5bd", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"], ["TITAN", "Bull Knight", "Vlad Chok", "https://sketchfab.com/3d-models/bull-knight-a8a7c1ad3b844b769a55580810a90aa0", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"], ["VOLT", "Blue_Soldier", "fnazareno", "https://sketchfab.com/3d-models/blue-soldier-46fe7a6424a24cd3a394b81096d98a08", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"], ["SHADOW", "Tiny assassin", "nixflix", "https://sketchfab.com/3d-models/tiny-assassin-fa726f50f17f4793a15f36189aafe164", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"], ["MEDIX", "Exobiologist", "Pino_156", "https://sketchfab.com/3d-models/exobiologist-9773970e2d414f03815457e2cf2a9994", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"]]
+			for i in credits.size():
+				var c=credits[i]
+				var y=145+i*79
+				label(page,c[0]+"   /   "+c[2],151,y,353,40,22,"63faff",true)
+				label(page,c[1],151,y+35,553,33,19)
+				button("SOURCE",715,y+3,153,55,cyan,OS.shell_open.bind(c[3]),20)
+				button(c[4],884,y+3,247,55,violet,OS.shell_open.bind(c[5]),19)
+			label(page,"Adapted meshes, textures, equipment and rigs by NOVA. MEDIX adaptation under CC BY-SA 4.0.",128,561,1024,55,19)
 		"Settings":
+			button("ART CREDITS",1102,249,164,64,violet,go.bind("Art credits"),19)
 			button("CONTROLS",1102,163,164,64,cyan,go.bind("Controls"),21)
 			if account_requested.has_connections():button("NOVA ID",1030,35,203,63,violet,account_requested.emit,25)
 			tile(192,131,896,530,navy)

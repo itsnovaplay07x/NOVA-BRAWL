@@ -1,0 +1,44 @@
+# NOVA BRAWL v0.4.0 | Selected source credits
+
+Adapted for NOVA BRAWL v0.4.0. All five models were rescaled, re-rigged, reweighted and given new poses, animation, accessories and shader variants. Textures were repacked and geometry optimized. Bull Knight display accessories and Exobiologist scenery were removed. Each adaptation retains the license shown below, including CC BY-SA 4.0 for the adapted Exobiologist and its skin. No endorsement is implied. Changes dated 2026-12-26.
+
+## PIP / P1
+
+[Game Ready Low Poly Tactical Character](https://sketchfab.com/3d-models/game-ready-low-poly-tactical-character-68213c7d97a04b1b963599180210f5bd) by [DanlyVostok](https://sketchfab.com/1799danly) on Sketchfab. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Author must be credited. Commercial use is allowed.
+
+[Model metadata](https://api.sketchfab.com/v3/models/68213c7d97a04b1b963599180210f5bd). Listed GLB size 6500628 bytes. Archive face count 23822.
+
+## TITAN / T1
+
+[Bull Knight](https://sketchfab.com/3d-models/bull-knight-a8a7c1ad3b844b769a55580810a90aa0) by [Vlad Chok](https://sketchfab.com/whitecrang) on Sketchfab. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Author must be credited. Commercial use is allowed.
+
+[Model metadata](https://api.sketchfab.com/v3/models/a8a7c1ad3b844b769a55580810a90aa0). Listed GLB size 114818564 bytes. Archive face count 61572.
+
+## VOLT / V1
+
+[Blue_Soldier](https://sketchfab.com/3d-models/blue-soldier-46fe7a6424a24cd3a394b81096d98a08) by [fnazareno](https://sketchfab.com/fnazareno) on Sketchfab. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Author must be credited. Commercial use is allowed.
+
+[Model metadata](https://api.sketchfab.com/v3/models/46fe7a6424a24cd3a394b81096d98a08). Listed GLB size 10871476 bytes. Archive face count 9684.
+
+## SHADOW / S1
+
+[Tiny assassin](https://sketchfab.com/3d-models/tiny-assassin-fa726f50f17f4793a15f36189aafe164) by [nixflix](https://sketchfab.com/nixflix) on Sketchfab. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Author must be credited. Commercial use is allowed.
+
+[Model metadata](https://api.sketchfab.com/v3/models/fa726f50f17f4793a15f36189aafe164). Listed GLB size 2460788 bytes. Archive face count 67113.
+
+## MEDIX / M1
+
+[Exobiologist](https://sketchfab.com/3d-models/exobiologist-9773970e2d414f03815457e2cf2a9994) by [Pino_156](https://sketchfab.com/titi_156) on Sketchfab. Licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+Author must be credited. Modified versions must have the same license. Commercial use is allowed.
+
+[Model metadata](https://api.sketchfab.com/v3/models/9773970e2d414f03815457e2cf2a9994). Listed GLB size 13418588 bytes. Archive face count 11948.
+
