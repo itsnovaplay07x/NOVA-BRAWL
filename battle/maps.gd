@@ -31,7 +31,7 @@ var mode
 var spawns=[]
 var crates={}
 var palette
-func _init(m):
+func _init(m,custom={}):
 	mode=m
 	palette=PALETTE[m]
 	var layout=LAYOUTS[m]
@@ -52,6 +52,9 @@ func _init(m):
 			spawns.append(Vector2(p)*STEP)
 			tiles.erase(p)
 	for p in [Vector2i.ZERO,Vector2i(0,9),Vector2i(0,-9)]:tiles.erase(p)
+	if not custom.is_empty():
+		tiles=custom.tiles.duplicate()
+		for i in 6:spawns[i]=Vector2(custom.starts[i])*STEP
 	grid.region=Rect2i(-9,-11,19,23)
 	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()

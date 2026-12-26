@@ -4,6 +4,7 @@ var library=preload("res://collection.gd").new()
 var shop=preload("res://shop.gd").new()
 var session
 var battle
+var hub=preload("res://hub.gd").new()
 var arena
 const Hero=preload("res://model.gd")
 const Tile=preload("res://tile.gd")
@@ -63,6 +64,8 @@ func _ready():
 			data.review=data.coins>0 or data.gems>0 or data.legacy_levels!=[1,0,0,0,0]
 			data.legacy_coins=data.coins
 			data.legacy_gems=data.gems
+	hub.a=self
+	add_child(hub)
 	add_child(shop)
 	library.a=self
 	add_child(library)
@@ -131,6 +134,7 @@ func layout():
 		var area=DisplayServer.get_display_safe_area()
 		var ratio=s/Vector2(DisplayServer.window_get_size())
 		if area.has_area():safe=Rect2(Vector2(area.position)*ratio,Vector2(area.size)*ratio)
+	hub.edge=(safe.size.x/min(safe.size.x/1280,safe.size.y/720)-1280)*.5
 	var scale_ui=min(safe.size.x/1280,safe.size.y/720)
 	ui.scale=Vector2.ONE*scale_ui
 	ui.size=Vector2(1280,720)
@@ -193,6 +197,10 @@ func end_spin(id,canceled):
 	if canceled or Time.get_ticks_msec()-last_drag>95:spin_speed=0.0
 
 func _input(event):
+	if hub.opened:return
+	if hub.route(event):
+		get_viewport().set_input_as_handled()
+		return
 	if history.back()=="Shop" and shop.route(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -227,6 +235,9 @@ func _notification(what):
 		save()
 		cancel_spin()
 func back():
+	if hub.opened:
+		hub.close()
+		return
 	if battle:
 		battle.back()
 		return
@@ -301,9 +312,7 @@ func home():
 		b=tile(a[2],32,width,49,ink)
 		pic(b,a[0],-14,-9,62)
 		label(b,a[1],40,0,width-44,46,25)
-	for a in [["bell","Inbox",1090],["gear","Settings",1176]]:
-		b=tile(a[2],22,68,66,cyan,go.bind(a[1]),a[1])
-		pic(b,a[0],5,1,57)
+	hub.hamburger()
 	label(page,"NOVA",434,19,208,62,49,"ffffff",true).rotation=-.07
 	label(page,"BRAWL",447,57,201,50,38,"ffda23",true).rotation=-.07
 	var i=0
@@ -328,6 +337,8 @@ func home():
 	label(b,"›",458,1,69,78,56)
 	play=button("PLAY",918,585,326,106,yellow,go.bind("Battle"),65)
 func show_page():
+	hub.reset_view()
+	notice=null
 	shop.clear()
 	if battle:
 		battle.stop()
@@ -385,7 +396,7 @@ func show_page():
 		arena.setup(self,library.index)
 		return
 	label(page,n.to_upper(),220,25,840,88,57,"ffdc33",true)
-	details(n)
+	if not hub.screen(n):details(n)
 func update(key,value):
 	data[key]=value
 	save()

@@ -23,7 +23,7 @@ func motion(pos,rel,index=0):
 	Input.parse_input_event(e)
 	Input.flush_buffered_events()
 func press(tag):
-	for b in a.page.get_children():
+	for b in a.page.find_children("*","Button",true,false):
 		if b.get_meta("action","")==tag:
 			b.pressed.emit()
 			return
@@ -32,7 +32,9 @@ func run():
 	boot("battle")
 	await process_frame
 	var before=a.data.duplicate(true)
+	press("Menu")
 	press("Settings")
+	await create_timer(.4).timeout
 	press("CONTROLS")
 	press("EDIT CONTROLS")
 	var v=a.battle

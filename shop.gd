@@ -178,7 +178,8 @@ func received(result,code,_headers,body):
 			return
 		a.sound("pick")
 	elif n=="Confirm" and sku.begins_with("level"):a.history.pop_back()
-	if n in PAGES+["Home","Confirm","Season","Quests"]+R.NAMES and n!="Reveal":a.show_page()
+	if a.hub.opened:a.hub.redraw_balance=true
+	if not a.hub.opened and n in PAGES+["Home","Confirm","Season","Quests"]+R.NAMES and n!="Reveal":a.show_page()
 	if not recovery_done and a.data.get("test_wallet",false) and d.has("orders"):
 		recovery_done=true
 		if not a.data.has("razor_order"):

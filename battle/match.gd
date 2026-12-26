@@ -31,10 +31,10 @@ var round_no=1
 var survival
 var automatic=false
 var quiet=0.
-func _init(m,hero=0,power=1,diff=1,user="You"):
+func _init(m,hero=0,power=1,diff=1,user="You",custom={}):
 	mode=m
 	difficulty=diff
-	map=Map.new(m)
+	map=Map.new(m,custom)
 	survival=m in [1,2]
 	if m==4:scores=[30000,30000]
 	if m==5:clock=60
@@ -44,7 +44,7 @@ func _init(m,hero=0,power=1,diff=1,user="You"):
 		var hp=R.stat(R.HP[k],power)
 		actors.append(dict_actor(i,team,k,hp,power,user))
 func dict_actor(i,team,k,hp,power,user):
-	return {id=i,team=team,k=k,name=user.left(14) if i==0 else "AI "+BOT[i-1],hp=hp,cap=hp,dmg=R.stat(R.DMG[k],power),p=map.spawns[i],face=Vector2.UP if map.spawns[i].y>0 else Vector2.DOWN,v=Vector2.ZERO,move=Vector2.ZERO,ammo=3.,charge=0,lock=0.,hurt=0.,shield=0.,dead=0.,boost=0,gems=0,bounty=2,think=i*.025,kills=0,dealt=0,taken=0,healed=0,obj=0}
+	return {id=i,team=team,k=k,name=user.left(14) if i==0 else "AI "+BOT[i-1],hp=hp,cap=hp,dmg=R.stat(R.DMG[k],power),p=map.spawns[i],face=Vector2.UP if map.spawns[i].y>0 else Vector2.DOWN,v=Vector2.ZERO,move=Vector2.ZERO,ammo=3.,charge=0,lock=0.,hurt=0.,shield=0.,dead=0.,boost=0,gems=0,bounty=2,think=i*.025,deaths=0,kills=0,dealt=0,taken=0,healed=0,obj=0}
 func visible_to(a,b):
 	return a.team==b.team or b.lock>0 or b.hurt>2.5 or map.tiles.get(map.cell(b.p))!=Map.BRUSH or a.p.distance_to(b.p)<2.7
 func enemy(a,clear=false):
@@ -81,6 +81,7 @@ func hit(a,b,n):
 	if a!=null:a.dealt+=n
 	events.append(["hit",b.p,n,b.id])
 	if b.hp>0:return
+	b.deaths+=1
 	events.append(["out",b.p,(a.name if a!=null else "Storm")+" › "+b.name,b.id])
 	if a!=null:
 		a.kills+=1

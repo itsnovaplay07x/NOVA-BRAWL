@@ -23,7 +23,10 @@ func run():
 		quit()
 		return
 	for n in ["Inbox","Friends","Club","Team","Ranks","Profile","Quests","Shop","Season","Settings","Brawlers","PIP","Modes"]:
+		if n in ["Inbox","Settings"]:
+			press("Menu")
 		press(n)
+		if n in ["Inbox","Settings"]:await create_timer(.35).timeout
 		assert(app.history.back()==n)
 		app.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 		assert(app.history.back()=="Home")
@@ -52,7 +55,9 @@ func run():
 	for a in ["fox","crown"]:press(a)
 	press("SAVE PROFILE")
 	app.back()
+	press("Menu")
 	press("Settings")
+	await create_timer(.35).timeout
 	for a in ["LOW","MEDIUM","HIGH","30","60","ON","OFF"]:press(a)
 	for s in app.page.get_children():
 		if s is HSlider:s.value=23

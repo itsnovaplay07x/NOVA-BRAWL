@@ -29,10 +29,13 @@ var overview=false
 var editor=false
 var panel
 var watch
+var tape=[]
+var room={}
 func setup(app,editing):
 	a=app
 	editor=editing
-	s=Match.new(0 if editor else a.data.mode,R.NAMES.find(a.data.hero),a.data.roster[a.data.hero].power,a.data.get("difficulty",1),a.data.player)
+	room=a.hub.room if not editor else {}
+	s=Match.new(0 if editor else room.get("mode",a.data.mode),R.NAMES.find(a.data.hero),a.data.roster[a.data.hero].power,room.get("skill",a.data.get("difficulty",1)),a.data.player,room.get("map",{}))
 	me=s.actors[0]
 	controls=preload("res://battle/controls.gd").new(self)
 	saved=a.cam.transform
@@ -94,7 +97,7 @@ func introduction():
 	shade()
 	a.pic(a.page,a.art[s.mode],112,20,99)
 	a.label(a.page,a.modes[s.mode].to_upper(),206,4,868,70,56,a.yellow,true)
-	a.label(a.page,s.map.NAMES[s.mode].to_upper()+"   /   "+a.summary[s.mode],0,75,1280,40,24)
+	a.label(a.page,room.get("title",s.map.NAMES[s.mode]).to_upper()+"   /   "+a.summary[s.mode],0,75,1280,40,24)
 	var cols=s.actors.size()/2
 	for b in s.actors:
 		var x=640-cols*111+b.id%cols*222
@@ -131,6 +134,8 @@ func back():
 			toolbar()
 		_:leave()
 func result():
+	if state=="results":return
+	a.hub.record(self)
 	clear()
 	state="results"
 	shade()
@@ -139,7 +144,7 @@ func result():
 	a.audio.track("tie" if tie else "win" if win else "loss")
 	a.label(a.page,"DRAW" if tie else "VICTORY" if win else "DEFEAT",0,33,1280,110,87,a.yellow if win else "ffffff",true)
 	var detail="PLACE #"+str(s.rank) if s.survival else "%d  :  %d"%s.scores
-	a.label(a.page,"%s     /     %s     /     %ds"%[s.map.NAMES[s.mode],detail,s.elapsed],0,145,1280,50,30)
+	a.label(a.page,"%s     /     %s     /     %ds"%[room.get("title",s.map.NAMES[s.mode]),detail,s.elapsed],0,145,1280,50,30)
 	var frame=SubViewportContainer.new()
 	a.place(frame,a.page,123,194,358,358)
 	var view=SubViewport.new()
@@ -166,7 +171,7 @@ func result():
 		var row=a.tile(496,215+63*i,572,53,a.navy)
 		a.label(row,["Eliminations","Damage dealt","Damage taken","Healing","Objective • "+["gems","boosts","boosts","goals","damage","wins","seconds","stars"][s.mode]][i],8,0,345,49,23)
 		a.label(row,str(int([me.kills,me.dealt,me.taken,me.healed,s.scores[0] if s.mode==5 else me.obj][i])),360,0,198,49,28,a.yellow,true)
-	a.button("LOBBY",297,584,306,86,a.cyan,leave,34)
+	a.button("LOBBY" if room.is_empty() else "RETURN",297,584,306,86,a.cyan,leave,34)
 	a.button("PLAY AGAIN",658,584,326,86,a.yellow,a.show_page,34)
 func toolbar():
 	clear(false)
@@ -255,6 +260,8 @@ func _process(dt):
 		while accumulator>=STEP:
 			accumulator-=STEP
 			s.step(STEP)
+			if state=="fight" and s.elapsed>=tape.size()*.25:
+				a.hub.capture(self)
 			events()
 			if state=="test":
 				me.hp=me.cap
