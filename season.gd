@@ -74,7 +74,7 @@ func send(b):
 				a.toast("Storage unavailable")
 				return
 	busy=true
-	if http.request(a.session.URL+"season",["Content-Type: application/json","Authorization: Bearer "+a.session.access],HTTPClient.METHOD_POST,JSON.stringify(b))!=OK:
+	if http.request("https://nova-pass-061-stage.parshuram843121.workers.dev/"+"season",["Content-Type: application/json","Authorization: Bearer "+a.session.access],HTTPClient.METHOD_POST,JSON.stringify(b))!=OK:
 		busy=false
 		a.toast("Offline • Sync to retry")
 func receive(result,code,_headers,body):
@@ -88,6 +88,11 @@ func receive(result,code,_headers,body):
 		a.toast("Wallet changed • Sync to retry")
 		return
 	a.data.erase("pass_pending")
+	if code==202 or d.get("error")=="verifying":
+		state.verifying=true
+		a.save()
+		a.toast("Replay queued • SYNC in NOVA Pass before next match")
+		return
 	if code!=200 or d.get("id")!=cfg.id:
 		a.save()
 		a.toast("Pass request declined • Refresh")
@@ -124,7 +129,13 @@ func receive(result,code,_headers,body):
 			if is_instance_valid(a.notice):
 				a.notice.scale=Vector2.ONE*.65
 				a.notice.create_tween().tween_property(a.notice,"scale",Vector2.ONE,.3).set_trans(Tween.TRANS_BACK)
+func activate(plan):
+	if enabled and state.active and not busy and not a.data.has("pass_pending"):
+		send({action="activate",plan=plan,id=cfg.id})
 func begin(v):
+	if state.get("verifying",false):
+		a.toast("Previous replay pending • SYNC in Pass")
+		return false
 	if not enabled or not state.active or busy or a.data.has("pass_pending"):return false
 	match_view=v
 	send({action="begin",id=cfg.id,hero=v.me.k,mode=v.s.mode,skill=v.s.difficulty})
@@ -350,6 +361,9 @@ func compare():
 		var benefits=["Includes Free + premium quests","11,750 Coins  •  25 Gems","Solar PIP  /  Solar icon","Sun Chaser title","5 Nova + 6 Ultra Boxes"] if not i else ["Everything in Pass + 20% XP","13,510 Coins  •  35 Gems","Aurora + Polar PIP","Glow, icon + Light Rider title","7 Nova + 6 Ultra Boxes"]
 		for j in 5:text(b,benefits[j],6,214+j*38,410,36,21)
 		text(b,"Total Coins include fixed boxes",0,406,422,32,17,"ffe8ac")
+		if enabled and state.active and state.plan<=i:
+			a.button("QA • ACTIVATE FREE OF CHARGE",x+20,584,381,58,a.cyan,activate.bind(i+1),18)
+			continue
 		var off=rect(b,20,450,381,58,"190f45")
 		text(off,"ACTIVE" if state.plan>i else "INR %d   /   COMING SOON"%cfg.prices[i],0,0,381,58,22)
 func quests():

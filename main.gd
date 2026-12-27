@@ -263,6 +263,9 @@ func back():
 		show_page()
 	elif OS.has_feature("android"):get_tree().quit()
 func go(n):
+	if n=="Shop":
+		toast("Pass QA • Shop disabled")
+		return
 	if n=="Shop" and session and not shop.connected:shop.sync()
 	if n=="Brawlers":library.reset()
 	history.append(n)
@@ -317,7 +320,7 @@ func toast(msg):
 	tw.tween_property(notice,"modulate:a",0.,.18)
 	tw.tween_callback(notice.queue_free)
 func home():
-	if data.get("test_wallet",false):label(page,"TEST WALLET",690,85,369,35,19,"ffed89")
+	if data.get("test_wallet",false):label(page,"PASS QA • STAGING",690,85,369,35,19,"ffed89")
 	var b=tile(28,25,248,67,navy,go.bind("Profile"),"Profile")
 	pic(b,season_ui.avatar(),-8,-10,87)
 	label(b,data.player,71,0,166,35,26)

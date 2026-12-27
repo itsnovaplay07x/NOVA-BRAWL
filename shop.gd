@@ -65,13 +65,14 @@ func confirm_order():
 		return
 	pay("create",id)
 func pay(action,id):
+	if a.session:return
 	if payment_busy or busy or not a.session or not a.data.get("test_wallet",false):return
 	var body={action=action,id=id}
 	if action=="create":body.sku=a.data.razor_order.sku
 	method=action
 	payment_busy=true
 	busy=true
-	var err=request.request(a.session.URL+"payment",["Content-Type: application/json","Authorization: Bearer "+a.session.access],HTTPClient.METHOD_POST,JSON.stringify(body))
+	var err=request.request("https://nova-pass-061-stage.parshuram843121.workers.dev/"+"payment",["Content-Type: application/json","Authorization: Bearer "+a.session.access],HTTPClient.METHOD_POST,JSON.stringify(body))
 	if err!=OK:
 		payment_busy=false
 		offline()
@@ -93,7 +94,7 @@ func payment_response(result,code,body):
 		a.history.pop_back()
 		a.show_page()
 	if method in ["create","resume"] and d.has("ticket") and status=="pending":
-		checkout_open=OS.shell_open(a.session.URL+"checkout#"+d.ticket)==OK
+		checkout_open=OS.shell_open("https://nova-pass-061-stage.parshuram843121.workers.dev/"+"checkout#"+d.ticket)==OK
 		if not checkout_open:a.toast("Browser unavailable • use History")
 	else:a.toast("TEST MODE • "+status.replace("_"," ").to_upper())
 	sync()
@@ -121,7 +122,7 @@ func sync():
 		return
 	busy=true
 	var op="wallet" if pending.is_empty() else "purchase"
-	var err=request.request(a.session.URL+op,["Content-Type: application/json","Authorization: Bearer "+a.session.access],HTTPClient.METHOD_POST,JSON.stringify(pending))
+	var err=request.request("https://nova-pass-061-stage.parshuram843121.workers.dev/"+op,["Content-Type: application/json","Authorization: Bearer "+a.session.access],HTTPClient.METHOD_POST,JSON.stringify(pending))
 	if err!=OK:offline()
 func offline():
 	connected=false
@@ -153,6 +154,11 @@ func apply(d):
 	a.passport.enabled=d.get("profile_sync",false)
 	if a.passport.enabled:a.passport.sync()
 func received(result,code,_headers,body):
+	if code==403:
+		busy=false
+		connected=false
+		a.toast("QA account required • Switch in NOVA ID")
+		return
 	busy=false
 	if payment_busy:
 		payment_response(result,code,body)
@@ -197,11 +203,15 @@ func received(result,code,_headers,body):
 			return
 	if mode_queue.size():record(mode_queue.pop_front())
 func record(i):
+	if a.session:return
 	if not a.session or a.data.used.has(i):return
 	if busy:
 		if not mode_queue.has(i):mode_queue.append(i)
 	elif connected:buy("mode"+str(i))
 func buy(sku):
+	if a.session:
+		a.toast("Store disabled in Pass QA")
+		return
 	if busy:
 		a.toast("Sync in progress")
 		return
