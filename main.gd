@@ -316,7 +316,6 @@ func home():
 		pic(b,a[0],-14,-9,62)
 		label(b,a[1],40,0,width-44,46,25)
 	hub.hamburger()
-	pic(page,"icon",488,17,87)
 	var i=0
 	for n in ["Shop","Brawlers","Quests","Ranks","Friends","Club","Team"]:
 		var x=38 if i<4 else 1097
