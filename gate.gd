@@ -27,8 +27,42 @@ var submitting
 var start_time=0
 var background_refresh=false
 var idle_time=0.0
+var boot
 func _ready():
 	get_tree().quit_on_go_back=false
+	view="splash"
+	boot=preload("res://startup/launch.gd").new()
+	add_child(boot)
+	if not await boot.begin():
+		boot.logo.hide()
+		boot.veil.hide()
+		boot.failed=true
+		boot.art.show()
+		boot.meter.queue_redraw()
+		return
+	initialize()
+	boot.stage="session"
+	boot.target=76.
+	while busy:await get_tree().process_frame
+	boot.target=85.
+	boot.stage="profile"
+	await get_tree().process_frame
+	if lobby:
+		# The authenticated profile has been applied by main._ready.
+		boot.stage="wallet"
+		boot.target=91.
+		var deadline=Time.get_ticks_msec()+4500
+		while lobby and lobby.shop.busy and Time.get_ticks_msec()<deadline:
+			await get_tree().process_frame
+		# Existing requests continue in the lobby if the network is slow.
+	boot.stage="interface"
+	boot.target=97.
+	await get_tree().process_frame
+	await boot.finish()
+	boot.queue_free()
+	boot=null
+
+func initialize():
 	add_child(net)
 	net.timeout=18
 	net.max_redirects=0
@@ -36,7 +70,7 @@ func _ready():
 	layer.layer=10
 	add_child(layer)
 	var bg=TextureRect.new()
-	bg.texture=preload("res://city.png")
+	bg.texture=load("res://city.png")
 	bg.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	layer.add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -47,8 +81,8 @@ func _ready():
 	layer.add_child(screen)
 	get_viewport().size_changed.connect(layout)
 	layout()
-	render("splash")
-	await get_tree().create_timer(1.3).timeout
+	read_session()
+func read_session():
 	if OS.has_feature("android"):
 		vault=JavaClassWrapper.wrap("games.novabrawl.lobby.NovaVault")
 		if not vault:
@@ -109,10 +143,9 @@ func render(state):
 	layout()
 	screen.modulate.a=0
 	screen.create_tween().tween_property(screen,"modulate:a",1.,.18)
-	var splash=state=="splash"
-	var x=640 if splash else 296
+	var x=296
 	var mascot=put(TextureRect.new(),x-124,88,248,248)
-	mascot.texture=preload("res://icon.png")
+	mascot.texture=load("res://icon.png")
 	mascot.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	mascot.pivot_offset=Vector2(124,124)
 	mascot.rotation=-.11
@@ -120,12 +153,11 @@ func render(state):
 	sway.tween_property(mascot,"rotation",.11,1.6)
 	sway.tween_property(mascot,"rotation",-.11,1.6)
 	words("NOVA",x-260,343,520,114,106,"ffffff",true)
-	words("GAMES" if splash else "ID",x-260,441,520,112,94,"ffd532",true)
-	if splash:return
+	words("ID",x-260,441,520,112,94,"ffd532",true)
 	var card=put(Tile.new(),571,50,648,614)
 	card.paint="272058"
 	card.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	var title={"email":"SIGN IN","code":"CHECK YOUR EMAIL","restore":"WELCOME BACK","account":"YOUR NOVA ID","migrate":"KEEP YOUR SAVE?","storage":"SECURE STORAGE","delete":"DELETE NOVA ID?"}
+	var title={"email":"SIGN IN","code":"CHECK YOUR EMAIL","offline":"OFFLINE","account":"YOUR NOVA ID","migrate":"KEEP YOUR SAVE?","storage":"SECURE STORAGE","delete":"DELETE NOVA ID?"}
 	words(title[state],580,83,626,75,46,"ffcd25",true)
 	message=words("",606,523,578,98,22,"ffcf8b")
 	message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -154,10 +186,9 @@ func render(state):
 				action("CANCEL" if purpose=="delete" else "CHANGE EMAIL",890,465,264,change, "7441d3",21)
 			else:
 				words("No password needed. Codes expire in 5 minutes.",593,454,600,57,22,"aee9ff")
-		"restore":
+		"offline":
 			words("Connect to restore your saved session.",590,196,610,66,26)
 			submitting=action("RETRY",662,317,460,restore,"048dbb")
-			action("SIGN OUT ON DEVICE",662,412,460,clear_local)
 		"storage":
 			words("Unable to unlock the saved session.",590,210,610,70,26)
 			action("RESET LOGIN",662,356,460,clear_local)
@@ -182,11 +213,14 @@ func render(state):
 			action("SWITCH ID",901,447,238,logout,"6733ce",20)
 func _process(_dt):
 	var ms=Time.get_ticks_msec()
-	if busy and is_instance_valid(submitting):submitting.text="CONNECTING"+".".repeat(int(ms/370)%4)
+	if busy and view!="offline" and is_instance_valid(submitting):submitting.text="CONNECTING"+".".repeat(int(ms/370)%4)
 	if is_instance_valid(resend):
 		resend.text="RESEND" if ms>=next_send else "RESEND IN %ds"%ceili((next_send-ms)/1000.)
 	if not busy and renewal and ms>=renewal and (view=="lobby" or view=="account"):restore(view=="lobby")
 func _notification(what):
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST and boot:
+		if boot.failed or boot.stage=="retry":get_tree().quit()
+		return
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST and not busy and not lobby:
 		if view in ["code","delete"]:change()
 		elif view=="account":enter()
@@ -247,16 +281,24 @@ func clear_local():
 	purpose="login"
 	if store_session({}):render("email")
 func restore(silent=false):
+	if busy or not saved.has("refresh"):return
 	renewal=0
 	background_refresh=silent
 	if not silent:
 		close_lobby()
-		render("restore")
+		if boot:
+			view="restoring"
+			layer.hide()
 	if not saved.has("nonce"):
 		var copy=saved.duplicate()
 		copy.nonce=Crypto.new().generate_random_bytes(32).hex_encode()
 		if not store_session(copy):return
 	call_api("refresh",{"refresh":saved.refresh,"nonce":saved.nonce})
+func valid_rotation(d):
+	for key in ["uid","access","refresh"]:
+		if not d.get(key) is String or d[key].is_empty():return false
+	if not uid.is_empty() and uid!=d.uid:return false
+	return d.uid.is_valid_filename() and d.access.length()==64 and d.refresh.length()==64
 func logout():
 	call_api("logout",{})
 func call_api(op,payload):
@@ -266,24 +308,45 @@ func call_api(op,payload):
 	DisplayServer.virtual_keyboard_hide()
 	var headers=PackedStringArray(["Content-Type: application/json"])
 	if access!="":headers.append("Authorization: Bearer "+access)
-	var err=net.request(URL+op,headers,HTTPClient.METHOD_POST,JSON.stringify(payload))
-	var d={}
 	var status=0
-	if err==OK:
-		var response=await net.request_completed
-		if response[0]==HTTPRequest.RESULT_SUCCESS:
-			status=response[1]
-			var parsed=JSON.parse_string(response[3].get_string_from_utf8())
-			if parsed is Dictionary:d=parsed
-	busy=false
-	if status!=200 or d.is_empty():
-		if background_refresh:
+	var d={}
+	var attempt=0
+	while true:
+		net.timeout=7 if op=="refresh" else 18
+		status=0
+		d={}
+		var err=net.request(URL+op,headers,HTTPClient.METHOD_POST,JSON.stringify(payload))
+		if err==OK:
+			var response=await net.request_completed
+			if response[0]==HTTPRequest.RESULT_SUCCESS:
+				status=response[1]
+				var parsed=JSON.parse_string(response[3].get_string_from_utf8())
+				if parsed is Dictionary:d=parsed
+		if op!="refresh":break
+		if status==200 and valid_rotation(d):break
+		if status==401 and d.get("error")=="unauthorized":
+			busy=false
+			background_refresh=false
+			clear_local()
+			return
+		# A lost reply can follow a committed server rotation. Reuse the
+		# persisted nonce and refresh token until a complete reply arrives.
+		if attempt<2 and status!=429:
+			await get_tree().create_timer([.65,1.5][attempt]).timeout
+			attempt+=1
+			continue
+		if not boot:
+			busy=false
 			background_refresh=false
 			close_lobby()
-			render("restore")
+			render("offline")
+			return
+		await boot.ask_retry()
+		attempt=0
+	busy=false
+	if status!=200 or d.is_empty():
 		if status==401:
-			if op=="refresh":clear_local()
-			else:restore()
+			restore()
 			return
 		if d.get("wait",0)>0:next_send=Time.get_ticks_msec()+int(d.wait)*1000
 		if submitting:submitting.text="TRY AGAIN"
@@ -321,9 +384,9 @@ func enter():
 		return
 	view="lobby"
 	layer.hide()
-	lobby=preload("res://main.tscn").instantiate()
+	lobby=load("res://main.tscn").instantiate()
 	if not music:
-		music=preload("res://music.gd").new()
+		music=load("res://music.gd").new()
 		add_child(music)
 	lobby.session=self
 	lobby.audio=music

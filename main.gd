@@ -20,8 +20,8 @@ const modes=["Gem Battle","Solo Survival","Duo Survival","Battle Ball","Vault Ra
 const art=["crystal","solo","duo","ball","vault","knockout","zone","bounty"]
 const colors=["9933e4","37b756","009f9b","f58012","2772dc","e13266","009ed9","833ed3"]
 const summary=["Hold ten crystals until time runs out.","Outlast every rival in a shrinking arena.","Protect your partner and survive together.","Score two goals before the other side.","Break the enemy vault. Guard your own.","Win two rounds with no respawns.","Stay inside the rings to claim territory.","Collect stars by taking down rivals."]
-const avatars=["fox","crown","ghost"]
-var data={"player":"NovaKid","avatar":0,"xp":240,"level":1,"coins":0,"gems":0,"cups":0,"hero":"PIP","mode":0,"sound":80,"music":45,"vibrate":false,"quality":1,"fps":60,"claimed":false,"used":[],"season":false,"skin":false}
+const avatars=["fox","crown","ghost","icon"]
+var data={"player":"NovaKid","avatar":3,"xp":240,"level":1,"coins":0,"gems":0,"cups":0,"hero":"PIP","mode":0,"sound":80,"music":45,"vibrate":false,"quality":1,"fps":60,"claimed":false,"used":[],"season":false,"skin":false}
 var hero=Hero.new()
 var cam=Camera3D.new()
 var ui=Control.new()
@@ -197,6 +197,7 @@ func end_spin(id,canceled):
 	if canceled or Time.get_ticks_msec()-last_drag>95:spin_speed=0.0
 
 func _input(event):
+	if session is Node and session.get("boot")!=null:return
 	if hub.opened:return
 	if hub.route(event):
 		get_viewport().set_input_as_handled()
@@ -229,7 +230,9 @@ func _input(event):
 func _unhandled_input(event):
 	if event.is_action_pressed("ui_cancel"):back()
 func _notification(what):
-	if what==NOTIFICATION_WM_GO_BACK_REQUEST and page:back()
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST and page:
+		if session is Node and session.get("boot")!=null:return
+		back()
 	if what==NOTIFICATION_APPLICATION_PAUSED:
 		if battle and battle.state=="fight":battle.back()
 		save()
@@ -313,8 +316,7 @@ func home():
 		pic(b,a[0],-14,-9,62)
 		label(b,a[1],40,0,width-44,46,25)
 	hub.hamburger()
-	label(page,"NOVA",434,19,208,62,49,"ffffff",true).rotation=-.07
-	label(page,"BRAWL",447,57,201,50,38,"ffda23",true).rotation=-.07
+	pic(page,"icon",488,17,87)
 	var i=0
 	for n in ["Shop","Brawlers","Quests","Ranks","Friends","Club","Team"]:
 		var x=38 if i<4 else 1097
@@ -450,10 +452,10 @@ func details(n):
 			edit.add_theme_font_size_override("font_size",34)
 			edit.text=data.player
 			edit.text_submitted.connect(func(_v):rename_player(data.avatar))
-			for i in 3:
+			for i in avatars.size():
 				if i==2 and not data.skin:continue
-				var pick=tile(535+i*158,324,122,109,yellow if i==data.avatar else violet,rename_player.bind(i),avatars[i])
-				pic(pick,avatars[i],10,-2,102)
+				var pick=tile(526+i*125,324,109,103,yellow if i==data.avatar else violet,rename_player.bind(i),avatars[i])
+				pic(pick,avatars[i],10,4,89)
 			button("SAVE PROFILE",536,472,436,77,mint,rename_player.bind(data.avatar))
 		"Controls":
 			tile(244,155,792,450,navy)
@@ -474,7 +476,16 @@ func details(n):
 				button("SOURCE",715,y+3,153,55,cyan,OS.shell_open.bind(c[3]),20)
 				button(c[4],884,y+3,247,55,violet,OS.shell_open.bind(c[5]),19)
 			label(page,"Adapted meshes, textures, equipment and rigs by NOVA. MEDIX adaptation under CC BY-SA 4.0.",128,561,1024,55,19)
+		"About":
+			tile(236,155,808,452,navy)
+			pic(page,"icon",551,192,178)
+			label(page,"NOVA BRAWL",260,379,760,82,59,"ffdc37",true)
+			label(page,"ONTRIVIA    /    v"+ProjectSettings.get_setting("application/config/version"),260,462,760,55,27,"8aefff")
+			button("ART CREDITS",506,526,268,55,violet,go.bind("Art credits"),22)
 		"Settings":
+			var about=tile(1102,339,164,64,navy,go.bind("About"),"ABOUT")
+			pic(about,"icon",9,5,48)
+			label(about,"ABOUT",57,0,98,59,21,"ffffff",true)
 			button("ART CREDITS",1102,249,164,64,violet,go.bind("Art credits"),19)
 			button("CONTROLS",1102,163,164,64,cyan,go.bind("Controls"),21)
 			if account_requested.has_connections():button("NOVA ID",1030,35,203,63,violet,account_requested.emit,25)

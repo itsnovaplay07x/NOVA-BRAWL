@@ -1,7 +1,7 @@
 extends Node
 const Maps=preload("res://battle/maps.gd")
 const ITEMS=["Settings","Battle Log","Leaderboards","NOVA TV","Inbox","Friendly Battle","Map Maker","Help & Support","NOVA ID"]
-const ICON=["gear","tasks","ranks","pass","bell","duo","city","ghost","fox"]
+const ICON=["gear","tasks","ranks","pass","bell","duo","city","ghost","icon"]
 const NEWS=[
 	["INBOX  /  01","New in 0.4.1","Your menu now includes local replays and Map Maker."],
 	["SYSTEM","Playing offline","Bot matches award no permanent currency or trophies."],

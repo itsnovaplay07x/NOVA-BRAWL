@@ -6,7 +6,7 @@ func run():
 	var app=load("res://gate.tscn").instantiate()
 	root.add_child(app)
 	assert(app.view=="splash")
-	await create_timer(1.65).timeout
+	while app.boot:await process_frame
 	assert(app.view=="email" and app.lobby==null)
 	app.submit()
 	assert(app.message.text.contains("valid email"))
