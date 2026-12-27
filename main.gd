@@ -8,7 +8,6 @@ var season_ui=preload("res://season.gd").new()
 var passport=preload("res://passport.gd").new()
 var battle
 var hub=preload("res://hub.gd").new()
-var arena
 const Hero=preload("res://model.gd")
 const Tile=preload("res://tile.gd")
 const font=preload("res://bold.ttf")
@@ -225,9 +224,6 @@ func _input(event):
 	if history.back()=="Brawlers" and library.route(event):
 		get_viewport().set_input_as_handled()
 		return
-	if arena:
-		if arena.route(event):get_viewport().set_input_as_handled()
-		return
 	if event is InputEventScreenTouch and event.pressed:start_spin(event.index,event.position)
 	if event is InputEventMouseButton and event.device!=InputEvent.DEVICE_ID_EMULATION:
 		if event.button_index==MOUSE_BUTTON_LEFT and event.pressed:start_spin(-2,event.position)
@@ -358,9 +354,6 @@ func show_page():
 	if battle:
 		battle.stop()
 		battle=null
-	if arena:
-		arena.stop()
-		arena=null
 	if page:
 		ui.remove_child(page)
 		page.queue_free()
@@ -368,7 +361,7 @@ func show_page():
 	cancel_spin()
 	page=place(Control.new(),ui,0,0,1280,720)
 	var n=history.back()
-	hero.visible=can_spin() or n=="Practice"
+	hero.visible=can_spin()
 	if n in R.NAMES:library.index=R.NAMES.find(n)
 	if hero.visible:
 		var which=R.NAMES.find(data.hero) if n=="Home" else library.index
@@ -376,9 +369,9 @@ func show_page():
 	hero.set_process(hero.visible)
 	page.position.y=22
 	page.create_tween().tween_property(page,"position:y",0.,.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	if n in ["Battle","Editor"]:
+	if n in ["Battle","Editor","Practice"]:
 		battle=place(preload("res://battle/view.gd").new(),page,0,0,1280,720)
-		battle.setup(self,n=="Editor")
+		battle.setup(self,n=="Editor",n=="Practice")
 		return
 	if n in season_ui.PAGES:
 		season_ui.draw(n)
@@ -411,10 +404,6 @@ func show_page():
 		label(page,R.NAMES[library.index],395,15,490,76,52,"ffdc33",true)
 		button("ATTACK",248,610,278,75,cyan,preview.bind(false))
 		button("SUPER",757,610,278,75,violet,preview.bind(true))
-		return
-	if n=="Practice":
-		arena=place(preload("res://practice.gd").new(),page,0,0,1280,720)
-		arena.setup(self,library.index)
 		return
 	label(page,n.to_upper(),220,25,840,88,57,"ffdc33",true)
 	if not hub.screen(n):details(n)
@@ -559,5 +548,4 @@ func run_tests():
 	get_tree().quit()
 func _exit_tree():
 	if battle:battle.stop()
-	if arena:arena.stop()
 	fx.stop()

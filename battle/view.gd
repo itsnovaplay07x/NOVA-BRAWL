@@ -36,12 +36,19 @@ var frames=0
 var previous=Vector2.ZERO
 var tracking=false
 var ticket=""
-func setup(app,editing):
+func setup(app,editing,training=false):
 	a=app
 	editor=editing
 	room=a.hub.room if not editor else {}
-	s=Match.new(0 if editor else room.get("mode",a.data.mode),R.NAMES.find(a.data.hero),a.data.roster[a.data.hero].power,room.get("skill",a.data.get("difficulty",1)),a.data.player,room.get("map",{}))
+	if training:room={title="Training",mode=7,map=Match.range_map()}
+	var k=a.library.index if training else R.NAMES.find(a.data.hero)
+	s=Match.new(0 if editor else room.get("mode",a.data.mode),k,maxi(1,a.data.roster[R.NAMES[k]].power),room.get("skill",a.data.get("difficulty",1)),a.data.player,room.get("map",{}))
+	s.training=training
 	me=s.actors[0]
+	if training:
+		for actor in s.actors.slice(1):
+			actor.name="ALLY" if actor.team==0 else "TARGET"
+			if actor.team==0:actor.hp=int(actor.cap*.36)
 	if not editing and room.is_empty():tracking=a.season_ui.begin(self)
 	controls=preload("res://battle/controls.gd").new(self)
 	saved=a.cam.transform
@@ -67,7 +74,8 @@ func setup(app,editing):
 		toolbar()
 	else:
 		a.audio.track("rush")
-		introduction()
+		if training:start()
+		else:introduction()
 	render(0)
 func cue(key,volume=1.):
 	if not a.data.sound:return
@@ -118,9 +126,13 @@ func introduction():
 func start():
 	clear()
 	state="fight"
-	a.button("II",1188,10,76,48,a.violet,back,22)
+	a.button("EXIT" if s.training else "II",1188,10,76,48,a.violet,back,22)
 	cue("battle/start")
 func back():
+	if s.training:
+		leave()
+		return
+	controls.clear()
 	match state:
 		"pause":
 			clear()
@@ -140,7 +152,7 @@ func back():
 			toolbar()
 		_:leave()
 func result():
-	if state=="results":return
+	if state=="results" or s.training:return
 	a.hub.record(self)
 	if tracking:a.season_ui.finish(self)
 	clear()
@@ -186,13 +198,17 @@ func toolbar():
 	a.button("RESET",171,9,129,48,a.violet,reset_layout,21)
 	a.button("TUNE  /  "+controls.TITLES[controls.selected],317,9,310,48,a.cyan,tune,22)
 	a.button("TEST CONTROLS",645,9,258,48,a.yellow,trial,22)
+	a.button("MIRROR",920,9,136,48,a.violet,controls.mirror,20)
 	a.button("SAVE",1074,9,188,48,a.mint,store_layout,23)
 func reset_layout():
 	controls.config=controls.DEFAULT.duplicate(true)
 	toolbar()
 func store_layout():
 	a.data.controls=controls.config.duplicate(true)
-	if a.save():leave()
+	a.data.layout_dirty=true
+	if a.save():
+		if a.session:a.cloud.push_layout()
+		leave()
 	else:a.toast("Unable to save layout.")
 func trial():
 	clear()
@@ -228,8 +244,12 @@ func tune():
 				3:c.aim=val*.01
 				4:c.dead=val*.01
 			)
-	a.button("MOVE: FLOATING" if c.floating else "MOVE: FIXED",378,552,257,62,a.violet,flip,22)
-	a.button("DONE",669,552,224,62,a.mint,back,24)
+	a.button("MOVE: FLOATING" if c.floating else "MOVE: FIXED",359,529,272,48,a.violet,flip,20)
+	a.button("ATTACK: FLOATING" if c.attack_float else "ATTACK: FIXED",643,529,278,48,a.violet,flip_attack,20)
+	a.button("DONE",505,589,270,48,a.mint,back,22)
+func flip_attack():
+	controls.config.attack_float=not controls.config.attack_float
+	tune()
 func flip():
 	controls.config.floating=not controls.config.floating
 	tune()
@@ -255,7 +275,10 @@ func events():
 func hide_box(p):
 	var c=s.map.cell(p)
 	if field.boxes.has(c):field.boxes[c].hide()
+func _notification(what):
+	if controls and what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:controls.clear()
 func _process(dt):
+	controls.animate(dt)
 	if state=="intro":
 		intro-=dt
 		count.text="LOCAL   /   VS AI      •      START IN   "+str(ceili(intro))
@@ -272,7 +295,8 @@ func _process(dt):
 					previous=me.move
 				frames+=1
 			s.step(STEP)
-			if state=="fight" and s.elapsed>=tape.size()*.25:
+			if me.hp<=0 and not controls.active.is_empty():controls.clear()
+			if not s.training and state=="fight" and s.elapsed>=tape.size()*.25:
 				a.hub.capture(self)
 			events()
 			if state=="test":
@@ -311,7 +335,7 @@ func render(dt):
 		model.visible=b.hp>0 and s.visible_to(watch,b)
 		model.set_process(model.visible and (overview or focus.distance_to(b.p)<15))
 		model.position=field.xyz(b.p,absf(sin(s.elapsed*13))*.12*b.v.length()/5.)
-		model.spin=atan2(b.face.x,b.face.y)
+		model.spin=lerp_angle(model.spin,atan2(b.face.x,b.face.y),1.-exp(-28.*dt)) if dt else atan2(b.face.x,b.face.y)
 	queue_redraw()
 func screen(p,h=0.):
 	return get_global_transform_with_canvas().affine_inverse()*a.cam.unproject_position(field.xyz(p,h))
@@ -372,17 +396,7 @@ func _draw():
 		text("+" if s.survival else "◆",p,18)
 	for i in [1,2]:
 		if controls.active.has(i):
-			var d=controls.direction(i)
-			if d.is_zero_approx():d=s.aim(me)
-			var reach=R.RANGE[me.k] if i==1 else [5.76,3.2,10.88,5.12,3.4][me.k]
-			var tint=Color.RED if controls.active[i].cancel else Color(1,1,1,.78)
-			if i==2 and me.k in [1,4]:ring(me.p,reach,tint)
-			else:
-				var end=screen(me.p+d.normalized()*reach,.7)
-				draw_line(screen(me.p,.7),end,tint,11,true)
-				draw_circle(end,13,tint,false,4,true)
-			orb(Vector2(640,182),47,Color("dc2857"))
-			text("CANCEL",Vector2(640,182),16)
+			if not controls.active[i].cancel:guide(s.preview(me,controls.direction(i),i==2),i)
 	var labels=[]
 	for b in s.actors:
 		if not field.models[b.id].visible:continue
@@ -425,7 +439,10 @@ func _draw():
 			draw_arc(p,18+99*t,0,TAU,34,tint,15*(1.-t),true)
 			for j in 9:draw_circle(p+Vector2.RIGHT.rotated(j*TAU/9)*122*t,9*(1.-t),tint)
 	if overview:return
-	if state in ["fight","pause"]:
+	if s.training:
+		draw_rect(Rect2(10,8,350,48),Color("100c38dc"))
+		text("TRAINING   /   NO REWARDS",Vector2(185,32),20,Color("71ffdf"))
+	elif state in ["fight","pause"]:
 		var point=Vector2.ZERO
 		if s.mode==3:point=s.ball
 		if s.mode==4:point=s.SAFE[1]
@@ -458,20 +475,51 @@ func _draw():
 		if s.quiet>0:text("GOAL!" if s.mode==3 else "ROUND "+str(s.round_no),Vector2(640,262),46,Color.GOLD)
 		if s.mode==3 and s.carrier==0:text("AIM TO PASS OR SHOOT",Vector2(640,671),23,Color.GOLD)
 	draw_controls()
+func guide(g,i):
+	var tint=Color("51ffbd") if g.kind=="heal" else Color("ffe357") if i==2 else Color("ecfaff")
+	var d=me.p.direction_to(g.end)
+	if g.kind in ["heal","area","blast","shot","melee"]:ring(g.end,g.r,tint)
+	if d.is_zero_approx():return
+	var side=d.orthogonal()
+	var width=.15 if g.kind=="blast" else g.r
+	var points=PackedVector2Array()
+	if g.kind=="cone":
+		points.append(screen(me.p))
+		for j in 25:points.append(screen(me.p+(g.end-me.p).rotated(g.angle*(j/12.-1.))))
+	elif g.kind=="throw":
+		for j in 31:
+			var t=j/30.
+			points.append(screen(me.p.lerp(g.end,t),4*g.height*t*(1.-t)))
+		draw_polyline(points,tint,4,true)
+		ring(g.end,g.r,tint)
+		return
+	else:
+		for q in [me.p+side*width,g.end+side*width,g.end-side*width,me.p-side*width]:points.append(screen(q))
+	draw_colored_polygon(points,Color(tint,.24))
+	points.append(points[0])
+	draw_polyline(points,Color(tint,.88),2.4,true)
+	if g.kind in ["pierce","dash"]:
+		ring(me.p,g.r,tint)
+		ring(g.end,g.r,tint)
+	for side_sign in [-1,1]:
+		draw_line(screen(g.end),screen(g.end-d*.42+side*side_sign*.29),tint,4,true)
 func draw_controls():
 	var c=controls.config
-	for i in 4:
+	for i in controls.TITLES.size():
 		var p=controls.center(i)
-		var r=c.rad[i]
-		var tint=Color(["108cff","ef244b","ffb912" if me.charge==100 or editor else "514879","aa51ec"][i],c.alpha[i])
-		draw_circle(p,r+5,Color(INK,c.alpha[i]*.65))
+		var r=c.rad[i]*(1.+controls.glow[i]*.075)
+		var opacity=c.alpha[i]*(1. if editor else .73+.27*controls.glow[i])
+		if i==2 and me.charge>=100:
+			for j in 3:draw_circle(p,r+8+j*6+3*sin(s.elapsed*5.),Color(1,.75,.15,opacity*.17))
+		var tint=Color(["108cff","ef244b","ffb912" if me.charge==100 or editor else "514879","aa51ec"][i],opacity)
+		draw_circle(p,r+5,Color(INK,opacity*.65))
 		draw_circle(p,r,tint)
-		draw_arc(p,r-3,0,TAU,48,Color(Color.WHITE,c.alpha[i]*.77),4,true)
+		draw_arc(p,r-3,0,TAU,48,Color(Color.WHITE,opacity*.77),4,true)
 		if state in ["edit","tune"] and controls.selected==i:draw_arc(p,r+8,0,TAU,50,Color.GOLD,6,true)
 		if i==2 and me.charge:draw_arc(p,r,-PI/2,TAU*me.charge/100.-PI/2,48,Color.GOLD,8,true)
-		var q=p+controls.direction(i)*r*.59
+		var q=p+controls.offsets[i]*r*.59
 		if i<3:
-			draw_circle(q,r*.55,Color(INK,c.alpha[i]*.5))
+			draw_circle(q,r*.55,Color(INK,opacity*.5))
 			draw_circle(q-Vector2(0,4),r*.5,tint.lightened(.25))
 		if i==1:
 			draw_circle(q,r*.29,Color.WHITE,false,5,true)

@@ -42,7 +42,7 @@ async function main(req,e){
   const job=await e.DB.prepare('SELECT id,payload FROM replays ORDER BY submitted LIMIT 1').first()
   return reply(job?{id:job.id,payload:JSON.parse(job.payload)}:{})
  }
- if(!['/wallet','/season','/profile','/purchase','/sync'].includes(path))return bad('disabled',403)
+ if(!['/wallet','/season','/layout','/profile','/purchase','/sync'].includes(path))return bad('disabled',403)
  const ip=await hash((req.headers.get('CF-Connecting-IP')||'local')+Math.floor(now/60))
  const limit=await stmt(e.DB,'INSERT INTO throttle(k,n) VALUES(?,1) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n',ip).first()
  if(limit.n>45)return bad('rate',429)
@@ -50,7 +50,7 @@ async function main(req,e){
  if(!uid)return bad('unauthorized',401)
  const q=(s,...v)=>stmt(e.DB,s,...v)
  if(!await q('SELECT 1 FROM brawl_qa_slot WHERE uid=? AND enabled=1',uid).first())return bad('qa_only',403)
- if(['/sync','/profile','/purchase'].includes(path))return delta(e,uid,path,b,now,cfg,end)
+ if(['/sync','/layout','/profile','/purchase'].includes(path))return delta(e,uid,path,b,now,cfg,end)
  await q('INSERT OR IGNORE INTO brawl_qa_wallet(uid,state) VALUES(?,?)',uid,JSON.stringify({...initial(),power:[1,1,1,1,1]})).run()
  const job=await q('SELECT id FROM replays WHERE uid=?',uid).first()
  if(path==='/wallet'){

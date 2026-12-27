@@ -1,7 +1,7 @@
 extends Node
 # One instance per authenticated lobby. No tokens or account data in static state.
 signal changed(feature:String)
-const URL="https://nova-sync-062-stage.parshuram843121.workers.dev/"
+const URL="https://nova-sync-064-stage.parshuram843121.workers.dev/"
 var a
 var uid
 var http:HTTPRequest
@@ -29,6 +29,7 @@ func _ready():
 	http.request_completed.connect(done)
 	register("purchase",a.shop.received)
 	register("profile",a.passport.response)
+	register("layout",layout_done)
 	register("season",a.season_ui.receive)
 	register("sync",apply_delta)
 	a.shop.busy=true
@@ -106,6 +107,12 @@ func apply_delta(_result,code,_headers,body):
 	due=Time.get_ticks_msec()+(1600 if d.verifying else 45000)
 	if not d.has("wallet"):return
 	w.apply(d)
+	if a.data.get("layout_dirty",false) or (d.lr==0 and a.data.has("controls")):push_layout()
+	elif d.lr>a.data.get("layout_rev",0):
+		var c=d.layout
+		c.pos=c.pos.map(func(p):return Vector2(p[0],p[1]))
+		a.data.controls=c
+		a.data.layout_rev=int(d.lr)
 	w.busy=false
 	if not s.busy:
 		s.state=d.season
@@ -130,3 +137,27 @@ func _exit_tree():
 	queue.clear()
 	current={}
 	handlers.clear()
+
+var sending_layout
+func push_layout():
+	if sending_layout!=null or not valid():return
+	sending_layout=a.data.controls.duplicate(true)
+	var body=sending_layout.duplicate(true)
+	body.merge(preload("res://battle/controls.gd").DEFAULT.duplicate(true))
+	body.pos=body.pos.map(func(p):return [p.x,p.y])
+	schedule("layout",{rev=a.data.get("layout_rev",0),layout=body})
+func layout_done(_result,code,_headers,body):
+	var reply=JSON.parse_string(body.get_string_from_utf8())
+	var different=sending_layout!=a.data.controls
+	sending_layout=null
+	if code==409:
+		a.data.layout_backup=a.data.controls.duplicate(true)
+		a.data.layout_rev=0
+		a.data.layout_dirty=false
+		invalidate(true)
+		a.toast("Layout changed on another device • local copy backed up")
+	elif code==200:
+		a.data.layout_rev=int(reply.rev)
+		a.data.layout_dirty=different
+		if different:push_layout()
+	a.save()

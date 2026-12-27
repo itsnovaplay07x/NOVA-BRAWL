@@ -23,7 +23,9 @@ func run():
 		if i==4:
 			a.go("Practice")
 			await create_timer(.3).timeout
-			a.arena.fire(true)
+			a.battle.me.charge=100
+			a.battle.s.fire(a.battle.me,Vector2.ZERO,true)
+			a.battle.events()
 			await shot("Practice")
 			a.back()
 		a.back()

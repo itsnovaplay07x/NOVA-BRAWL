@@ -31,6 +31,17 @@ var round_no=1
 var survival
 var automatic=false
 var quiet=0.
+var training=false
+static func range_map():
+	var tiles={}
+	for side in [-1,1]:
+		for j in 5:
+			tiles[Vector2i(side*6,j-2)]=Map.WALL
+			tiles[Vector2i(side*(j+2),-6)]=Map.BRUSH
+		for j in 3:
+			tiles[Vector2i(side*4,j+4)]=Map.WATER
+			tiles[Vector2i(side*4,j-2)]=Map.CRATE
+	return {tiles=tiles,starts=[Vector2i(0,2),Vector2i(-2,3),Vector2i(2,3),Vector2i(0,0),Vector2i(-2,-2),Vector2i(2,-2)]}
 func _init(m,hero=0,power=1,diff=1,user="You",custom={}):
 	mode=m
 	difficulty=diff
@@ -117,7 +128,7 @@ func reset_round():
 func strike(a,q,n,special):
 	var connected=false
 	for b in actors:
-		if b.team!=a.team and b.hp>0 and b.shield<=0 and b.p.distance_to(q)<.68:
+		if b.team!=a.team and b.hp>0 and b.shield<=0 and b.p.distance_to(q)<HIT_RADIUS:
 			hit(a,b,n)
 			connected=true
 			break
@@ -149,6 +160,39 @@ func aim(a):
 			dist=a.p.distance_to(p)
 			dest=a.p.direction_to(p)
 	return dest
+const BURST_STEPS=[18,0,34,16,0]
+const HIT_RADIUS=.68
+const BLAST=3.2
+const SWEEP=1.25
+const HEAL_RADIUS=3.4
+const SPEEDS=[14,62,25,19,12]
+func burst_end(a,d):
+	var end=a.p
+	for i in BURST_STEPS[a.k]:
+		var next=end+d*.32
+		if a.k==3 and not map.free_at(next):break
+		if a.k==0 and (not map.ray(end,next) or strike_near(a,end)):break
+		end=next
+	return end
+func preview(a,d,special):
+	if d.is_zero_approx():d=aim(a)
+	if d.is_zero_approx():d=a.face
+	d=d.normalized()
+	if carrier==a.id:return {kind="pass",end=a.p+8*d,r=.22}
+	if special:
+		var end=burst_end(a,d)
+		return {kind=["blast","area","pierce","dash","heal"][a.k],end=end,r=BLAST if a.k<2 else HEAL_RADIUS if a.k==4 else SWEEP}
+	var end=a.p
+	var steps=9 if a.k==1 else ceili(R.RANGE[a.k]/.14)
+	for i in steps:
+		end=a.p+d*R.RANGE[a.k]*(i+1)/steps
+		var c=map.cell(end)
+		if map.crates.has(c) or map.tiles.get(c)==Map.WALL or not map.grid.region.has_point(c):break
+		var stop=false
+		for b in actors:
+			if b.team!=a.team and b.hp>0 and b.shield<=0 and visible_to(a,b) and b.p.distance_to(end)<HIT_RADIUS:stop=true
+		if stop or (mode==4 and end.distance_to(SAFE[1-a.team])<1.15):break
+	return {kind="melee" if a.k==1 else "shot",end=end,r=HIT_RADIUS}
 func fire(a,d,special=false):
 	if quiet>0 or a.hp<=0 or a.lock>0 or winner!=-2 or (special and a.charge<100):return false
 	if d.is_zero_approx():d=aim(a)
@@ -174,12 +218,7 @@ func fire(a,d,special=false):
 		if a.k==4:
 			zones.append([a.id,a.p,5.,0.])
 			return true
-		var end=a.p
-		for i in [18,0,34,16][a.k]:
-			var next=end+d*.32
-			if a.k==3 and not map.free_at(next):break
-			if a.k==0 and (not map.ray(end,next) or strike_near(a,end)):break
-			end=next
+		var end=burst_end(a,d)
 		events.append(["burst",end,a.p,a.id])
 		for b in actors:
 			if b.hp<=0 or b.team==a.team or b.shield>0:continue
@@ -219,13 +258,13 @@ func strike_near(a,p):
 		if a.team!=b.team and b.hp>0 and p.distance_to(b.p)<.65:return true
 	return false
 func in_burst(a,p,end):
-	if a.k<2:return p.distance_to(end)<3.2
-	return Geometry2D.get_closest_point_to_segment(p,a.p,end).distance_to(p)<1.25
+	if a.k<2:return p.distance_to(end)<BLAST
+	return Geometry2D.get_closest_point_to_segment(p,a.p,end).distance_to(p)<SWEEP
 func projectiles(dt):
 	for i in range(shots.size()-1,-1,-1):
 		var s=shots[i]
 		var a=actors[s.id]
-		var step_length=minf(s.left,[14,62,25,19,12][a.k]*dt)
+		var step_length=minf(s.left,SPEEDS[a.k]*dt)
 		var parts=ceili(step_length/.28)
 		for j in parts:
 			s.p+=s.dir*step_length/parts
@@ -247,7 +286,7 @@ func projectiles(dt):
 		if z[3]<=0:
 			z[3]=.75
 			for b in actors:
-				if b.hp>0 and actors[z[0]].team==b.team and b.p.distance_to(z[1])<3.4:heal(actors[z[0]],b,520)
+				if b.hp>0 and actors[z[0]].team==b.team and b.p.distance_to(z[1])<HEAL_RADIUS:heal(actors[z[0]],b,520)
 		if z[2]<=0:zones.erase(z)
 func football(dt):
 	if carrier>=0:
@@ -430,7 +469,7 @@ func step(dt):
 	if quiet>0:
 		quiet-=dt
 		return
-	clock-=dt
+	if not training:clock-=dt
 	for a in actors:
 		if a.hp<=0:
 			if mode in [1,5]:continue
@@ -446,7 +485,9 @@ func step(dt):
 		a.lock-=dt
 		a.ammo=minf(3.,a.ammo+dt/R.RELOAD[a.k])
 		if a.hurt<=0 and a.lock<-.8:a.hp=mini(a.cap,a.hp+roundi(a.cap*dt*.105))
-		if a.id!=0 or automatic:
+		if training and a.id!=0:
+			if a.team==0 and a.hp>a.cap*.7 and zones.is_empty():a.hp=int(a.cap*.36)
+		elif a.id!=0 or automatic:
 			a.think-=dt
 			if a.think<=0:think(a)
 		a.v=a.v.move_toward(a.move*R.SPEED[a.k],dt*33)
@@ -460,4 +501,4 @@ func step(dt):
 				a.p=map.slide(a.p,push)
 				b.p=map.slide(b.p,-push)
 	projectiles(dt)
-	objectives(dt)
+	if not training:objectives(dt)

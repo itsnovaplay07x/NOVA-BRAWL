@@ -80,18 +80,19 @@ func run():
 			assert(v.controls.active.size()==3)
 			for i in 3:motion(layout.pos[i]+Vector2(82,0),Vector2(82,0),i)
 			assert(v.me.move.x>.7)
-			emit_touch(layout.pos[1],false,1)
+			emit_touch(layout.pos[1]+Vector2(82,0),false,1)
 			assert(v.s.shots.back().dir.x>.99)
 			v.me.lock=0.
-			emit_touch(layout.pos[2],false,2)
+			emit_touch(layout.pos[2]+Vector2(82,0),false,2)
 			assert(v.me.charge==0)
 			emit_touch(layout.pos[0],false,0)
 			assert(v.me.move==Vector2.ZERO)
 			v.me.lock=0.
 			var ammo=v.me.ammo
 			emit_touch(layout.pos[1],true,1)
-			motion(Vector2(640,182),Vector2.ZERO,1)
-			emit_touch(Vector2(640,182),false,1)
+			motion(layout.pos[1]+Vector2(76,0),Vector2.ZERO,1)
+			motion(layout.pos[1],Vector2.ZERO,1)
+			emit_touch(layout.pos[1],false,1)
 			assert(v.me.ammo==ammo)
 			emit_touch(layout.pos[1],true,1)
 			emit_touch(layout.pos[1],false,1)

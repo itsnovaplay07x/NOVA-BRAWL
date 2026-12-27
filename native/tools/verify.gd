@@ -103,28 +103,29 @@ func run():
 		a.back()
 		var snapshot=a.data.duplicate(true)
 		a.go("Practice")
-		var arena=a.arena
+		var arena=a.battle
 		await process_frame
-		emit_touch(arena.STICK+Vector2(70,0),true,3)
-		await create_timer(.08).timeout
-		emit_touch(arena.STICK,false,3)
-		assert(arena.player.x>0)
+		var pos=arena.controls.config.pos
+		emit_touch(pos[0],true,3)
+		motion(pos[0]+Vector2(70,0),Vector2(70,0),3)
+		await create_timer(.15).timeout
+		emit_touch(pos[0],false,3)
+		assert(arena.me.p.x>0)
 		a.show_page()
-		arena=a.arena
+		arena=a.battle
 		await process_frame
-		await tap(arena.ATK)
-		var initial=arena.targets[0].hp
-		assert(initial==6000-R.DMG[i])
-		await tap(arena.SPECIAL)
+		await tap(pos[1])
+		await create_timer(.6).timeout
+		var damage=arena.me.dealt
+		assert(damage>0)
+		arena.me.charge=100
+		await tap(pos[2])
 		await create_timer(.35).timeout
-		var results=arena.targets.map(func(t):return t.hp)
-		print("HP after attack ",initial," after super ",results)
-		match i:
-			0:assert(results[1]<6000 and results[0]<initial)
-			1:assert(arena.targets[0].p.y<-.65 and results[0]<initial)
-			2:assert(results[2]<6000 and results[0]<initial)
-			3:assert(arena.player.y<0 and results[2]<6000)
-			4:assert(results[4]>1200)
+		assert(arena.me.charge==0)
+		if i==4:assert(arena.me.healed>0)
+		else:assert(arena.me.dealt>damage)
+		if i==3:assert(arena.me.p.y<0)
+		if i==1:assert(arena.s.actors[3].p.y<0)
 		a.back()
 		assert(a.history.back()==R.NAMES[i] and snapshot==a.data)
 		# Isolated offline fixture for regression. Purchases are tested against local D1.
