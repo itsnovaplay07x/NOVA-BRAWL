@@ -3,6 +3,7 @@ const R=preload("res://roster.gd")
 var library=preload("res://collection.gd").new()
 var shop=preload("res://shop.gd").new()
 var session
+var season_ui=preload("res://season.gd").new()
 var passport=preload("res://passport.gd").new()
 var battle
 var hub=preload("res://hub.gd").new()
@@ -70,6 +71,7 @@ func _ready():
 	passport.setup()
 	hub.a=self
 	add_child(hub)
+	add_child(season_ui)
 	add_child(shop)
 	library.a=self
 	add_child(library)
@@ -206,6 +208,9 @@ func _input(event):
 	if history.back()=="Profile" and passport.route(event):
 		get_viewport().set_input_as_handled()
 		return
+	if history.back() in season_ui.PAGES and season_ui.route(event):
+		get_viewport().set_input_as_handled()
+		return
 	if hub.route(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -314,7 +319,7 @@ func toast(msg):
 func home():
 	if data.get("test_wallet",false):label(page,"TEST WALLET",690,85,369,35,19,"ffed89")
 	var b=tile(28,25,248,67,navy,go.bind("Profile"),"Profile")
-	pic(b,avatars[data.avatar],-8,-10,87)
+	pic(b,season_ui.avatar(),-8,-10,87)
 	label(b,data.player,71,0,166,35,26)
 	label(b,"LV "+str(data.level)+"   •   "+str(data.xp)+" XP",70,31,165,30,18,"59f5ff")
 	for a in [["cup",data.cups,296],["coin",data.coins,696],["gem",data.gems,894]]:
@@ -336,7 +341,7 @@ func home():
 	b=tile(33,602,287,92,"ce348e",go.bind("Season"),"Season")
 	pic(b,"pass",-6,2,83)
 	label(b,"NOVA PASS",67,8,209,48,31,"ffdf35",true)
-	label(b,"S01   •   SKY RUSH",67,48,209,33,19)
+	label(b,season_ui.cfg.name.to_upper(),67,48,209,33,19)
 	var m=data.mode
 	b=tile(346,602,543,92,navy,go.bind("Modes"),"Modes")
 	pic(b,art[m],6,0,87)
@@ -365,13 +370,16 @@ func show_page():
 	if n in R.NAMES:library.index=R.NAMES.find(n)
 	if hero.visible:
 		var which=R.NAMES.find(data.hero) if n=="Home" else library.index
-		hero.display(which,shop.fancy if n=="Wardrobe" else shop.equipped(which))
+		hero.display(which,shop.fancy if n=="Wardrobe" else season_ui.style(which))
 	hero.set_process(hero.visible)
 	page.position.y=22
 	page.create_tween().tween_property(page,"position:y",0.,.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	if n in ["Battle","Editor"]:
 		battle=place(preload("res://battle/view.gd").new(),page,0,0,1280,720)
 		battle.setup(self,n=="Editor")
+		return
+	if n in season_ui.PAGES:
+		season_ui.draw(n)
 		return
 	if n=="Home":
 		home()
@@ -431,6 +439,7 @@ func toggle_music():
 func claim(kind):
 	shop.buy(kind)
 func details(n):
+	if n=="Quests":button("SEASON QUESTS",441,573,398,69,violet,go.bind("Season Quests"),21)
 	match n:
 		"Modes":
 			for i in 8:
@@ -508,18 +517,14 @@ func details(n):
 					var txt=str(row[2][i]).to_upper()
 					if row[0]=="vibrate":txt=["OFF","ON"][i]
 					button(txt,461+193*i,y,170,62,mint if data[row[0]]==val else violet,update.bind(row[0],val),24)
-		"Season","Quests":
-			var season=n=="Season"
-			var key=("season" if season else "claimed")
-			var b=tile(266,148,748,431,navy)
-			pic(b,"coin",268,5,212)
-			label(b,("S01   •   SKY RUSH" if season else "MODE SCOUT"),0,209,748,68,43,"ffdf35",true)
-			var description=("Tier 1   •   Select a game mode" if season else "Select 3 different modes   •   "+str(min(3,data.used.size()))+" / 3")
-			label(b,description,0,274,748,42,25)
-			if data[key]:label(b,"CLAIMED",0,320,748,83,35,"61ffcf",true)
-			elif (season and data.used.is_empty()) or (n=="Quests" and data.used.size()<3):button("BROWSE MODES",442,478,396,72,cyan,go.bind("Modes"))
-			else:button(("CLAIM   •   150 COINS" if season else "CLAIM   •   100 COINS"),442,478,396,72,mint,claim.bind(key))
-			label(page,"NOVA ID  •  Connect to record mode selections and claim rewards",0,604,1280,56,24)
+		"Quests":
+			var b=tile(250,181,780,348,navy)
+			pic(b,"tasks",310,0,160)
+			label(b,"MODE SCOUT",0,163,780,50,36,"ffda44",true)
+			label(b,"Select 3 different modes   •   %d / 3"%min(3,data.used.size()),0,215,780,40,23)
+			if data.claimed:label(b,"CLAIMED",0,264,780,63,27)
+			elif data.used.size()<3:button("BROWSE MODES",442,450,396,56,cyan,go.bind("Modes"))
+			else:button("CLAIM   •   100 COINS",442,450,396,56,mint,claim.bind("claimed"))
 		_:
 			var i=["Friends","Club","Team","Ranks","Inbox"].find(n)
 			var b=tile(245,163,790,397,navy)

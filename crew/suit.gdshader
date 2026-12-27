@@ -6,6 +6,7 @@ uniform vec4 accent : source_color;
 uniform float skin;
 uniform bool protect_face;
 uniform float shine;
+uniform float solar=0.;
 void fragment(){
  vec3 albedo=texture(paint,UV).rgb*tint.rgb;
  vec3 n=normalize(NORMAL);
@@ -18,5 +19,9 @@ void fragment(){
  color=color*(.72+.34*smoothstep(-.25,.08,l)+.14*smoothstep(.55,.7,l))+.012;
  color+=shine*vec3(.31,.35,.58)*(1.-lum);
  color+=shine*pow(max(0.,dot(n,normalize(vec3(-.38,.42,.82)))),12.);
+ if(solar>0. && skin>0.){
+  float edge=smoothstep(.74,.82,sin((UV.x+UV.y)*53.+TIME*1.8));
+  color+=accent.rgb*(.12+.38*edge+.35*rim)+vec3(.12,.08,.0)*edge;
+ }
  ALBEDO=color+rim*(.15+.25*max(n.y,0.))*mix(vec3(.36,.59,1.),accent.rgb,.55);
 }

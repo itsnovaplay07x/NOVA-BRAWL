@@ -86,7 +86,7 @@ func left():
 	var d=a.data
 	var edit=a.history.back()=="Customize"
 	var av=box(p,35,100,116,113,a.navy)
-	a.pic(av,a.avatars[draft.avatar],7,4,101)
+	a.pic(av,a.avatars[draft.avatar] if edit else a.season_ui.avatar(),7,4,101)
 	txt(p,"LV %d   •   %d XP"%[d.level,d.xp],11,215,168,34,17,"ffed91")
 	txt(p,draft.player,158,83,331,59,36,INKS[draft.card.color])
 	txt(p,"NOVA ID   •   "+("SIGNED IN" if tag else "OFFLINE"),159,136,328,32,19,"82ffde")
@@ -148,7 +148,13 @@ func preview():
 	txt(card,c.favorite,285,12,137,40,24)
 	var bar=box(card,4,267,421,64,"121437")
 	txt(bar,draft.player,7,1,255,36,26,INKS[c.color]).set_meta("player",true)
-	txt(bar,TITLES[c.title].to_upper(),7,32,255,23,16,"ffe274")
+	var title=a.data.get("sky_title","")
+	if not a.season_ui.owned(title):title=TITLES[c.title]
+	if a.data.get("sky_effect","")=="Aurora Glow" and a.season_ui.owned("Aurora Glow"):
+		var pulse=art.create_tween().set_loops()
+		pulse.tween_property(art,"modulate",Color("ffa8ff"),.85)
+		pulse.tween_property(art,"modulate",Color("90ffff"),.85)
+	txt(bar,title.to_upper(),7,32,255,23,16,"ffe274")
 	for j in 2:
 		var b=box(bar,282+j*68,5,52,50,a.violet)
 		if c.badges[j]:a.pic(b,MARKS[c.badges[j]],2,0,48)

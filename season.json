@@ -1,0 +1,430 @@
+{
+ "id": "sky01",
+ "name": "Sky Rush",
+ "days": 30,
+ "prices": [
+  249,
+  399
+ ],
+ "art": "city",
+ "bonusXP": 2800,
+ "bonus": [
+  "100 Coins",
+  "100 Coins",
+  "Nova Box"
+ ],
+ "quests": [
+  [
+   "daily",
+   "Play 3 matches",
+   "play",
+   3,
+   150
+  ],
+  [
+   "daily",
+   "Win once",
+   "win",
+   1,
+   150
+  ],
+  [
+   "weekly",
+   "Deal 80000 damage",
+   "damage",
+   80000,
+   650
+  ],
+  [
+   "weekly",
+   "Heal 3000 HP",
+   "heal",
+   3000,
+   400
+  ],
+  [
+   "season",
+   "Play PIP 20 times",
+   "pip",
+   20,
+   900
+  ],
+  [
+   "season",
+   "Play Gem Battle 15 times",
+   "mine",
+   15,
+   900
+  ],
+  [
+   "premium",
+   "Win 15 matches",
+   "win",
+   15,
+   1000
+  ]
+ ],
+ "tiers": [
+  [
+   200,
+   "Comet Icon",
+   "Solar Icon",
+   "Aurora Glow"
+  ],
+  [
+   200,
+   "20 Coins",
+   "35 Coins",
+   "10 Coins"
+  ],
+  [
+   200,
+   "20 Coins",
+   "35 Coins",
+   "10 Coins"
+  ],
+  [
+   200,
+   "20 Coins",
+   "35 Coins",
+   "10 Coins"
+  ],
+  [
+   200,
+   "20 Coins",
+   "Ultra Box",
+   "10 Coins"
+  ],
+  [
+   200,
+   "20 Coins",
+   "35 Coins",
+   "10 Coins"
+  ],
+  [
+   200,
+   "20 Coins",
+   "35 Coins",
+   "10 Coins"
+  ],
+  [
+   200,
+   "20 Coins",
+   "35 Coins",
+   "10 Coins"
+  ],
+  [
+   200,
+   "20 Coins",
+   "35 Coins",
+   "10 Coins"
+  ],
+  [
+   200,
+   "Nova Box",
+   "5 Gems",
+   "Nova Box"
+  ],
+  [
+   300,
+   "25 Coins",
+   "45 Coins",
+   "15 Coins"
+  ],
+  [
+   300,
+   "25 Coins",
+   "45 Coins",
+   "15 Coins"
+  ],
+  [
+   300,
+   "25 Coins",
+   "45 Coins",
+   "15 Coins"
+  ],
+  [
+   300,
+   "25 Coins",
+   "45 Coins",
+   "15 Coins"
+  ],
+  [
+   300,
+   "25 Coins",
+   "Ultra Box",
+   "Aurora Icon"
+  ],
+  [
+   300,
+   "25 Coins",
+   "45 Coins",
+   "15 Coins"
+  ],
+  [
+   300,
+   "25 Coins",
+   "45 Coins",
+   "15 Coins"
+  ],
+  [
+   300,
+   "25 Coins",
+   "45 Coins",
+   "15 Coins"
+  ],
+  [
+   300,
+   "25 Coins",
+   "45 Coins",
+   "15 Coins"
+  ],
+  [
+   300,
+   "Nova Box",
+   "5 Gems",
+   "5 Gems"
+  ],
+  [
+   400,
+   "30 Coins",
+   "55 Coins",
+   "20 Coins"
+  ],
+  [
+   400,
+   "30 Coins",
+   "55 Coins",
+   "20 Coins"
+  ],
+  [
+   400,
+   "30 Coins",
+   "55 Coins",
+   "20 Coins"
+  ],
+  [
+   400,
+   "30 Coins",
+   "55 Coins",
+   "20 Coins"
+  ],
+  [
+   400,
+   "30 Coins",
+   "Sun Chaser",
+   "20 Coins"
+  ],
+  [
+   400,
+   "30 Coins",
+   "55 Coins",
+   "20 Coins"
+  ],
+  [
+   400,
+   "30 Coins",
+   "55 Coins",
+   "20 Coins"
+  ],
+  [
+   400,
+   "30 Coins",
+   "55 Coins",
+   "20 Coins"
+  ],
+  [
+   400,
+   "Sky Scout",
+   "55 Coins",
+   "20 Coins"
+  ],
+  [
+   400,
+   "Nova Box",
+   "5 Gems",
+   "Polar PIP"
+  ],
+  [
+   500,
+   "35 Coins",
+   "65 Coins",
+   "25 Coins"
+  ],
+  [
+   500,
+   "35 Coins",
+   "65 Coins",
+   "25 Coins"
+  ],
+  [
+   500,
+   "35 Coins",
+   "65 Coins",
+   "25 Coins"
+  ],
+  [
+   500,
+   "35 Coins",
+   "65 Coins",
+   "25 Coins"
+  ],
+  [
+   500,
+   "35 Coins",
+   "Ultra Box",
+   "25 Coins"
+  ],
+  [
+   500,
+   "35 Coins",
+   "65 Coins",
+   "25 Coins"
+  ],
+  [
+   500,
+   "35 Coins",
+   "65 Coins",
+   "25 Coins"
+  ],
+  [
+   500,
+   "35 Coins",
+   "65 Coins",
+   "25 Coins"
+  ],
+  [
+   500,
+   "35 Coins",
+   "65 Coins",
+   "25 Coins"
+  ],
+  [
+   500,
+   "Nova Box",
+   "5 Gems",
+   "5 Gems"
+  ],
+  [
+   600,
+   "40 Coins",
+   "75 Coins",
+   "30 Coins"
+  ],
+  [
+   600,
+   "40 Coins",
+   "75 Coins",
+   "30 Coins"
+  ],
+  [
+   600,
+   "40 Coins",
+   "75 Coins",
+   "30 Coins"
+  ],
+  [
+   600,
+   "40 Coins",
+   "75 Coins",
+   "30 Coins"
+  ],
+  [
+   600,
+   "40 Coins",
+   "Ultra Box",
+   "Light Rider"
+  ],
+  [
+   600,
+   "40 Coins",
+   "75 Coins",
+   "30 Coins"
+  ],
+  [
+   600,
+   "40 Coins",
+   "75 Coins",
+   "30 Coins"
+  ],
+  [
+   600,
+   "40 Coins",
+   "75 Coins",
+   "30 Coins"
+  ],
+  [
+   600,
+   "40 Coins",
+   "75 Coins",
+   "30 Coins"
+  ],
+  [
+   600,
+   "Nova Box",
+   "5 Gems",
+   "Nova Box"
+  ],
+  [
+   700,
+   "45 Coins",
+   "85 Coins",
+   "35 Coins"
+  ],
+  [
+   700,
+   "45 Coins",
+   "85 Coins",
+   "35 Coins"
+  ],
+  [
+   700,
+   "45 Coins",
+   "85 Coins",
+   "35 Coins"
+  ],
+  [
+   700,
+   "45 Coins",
+   "85 Coins",
+   "35 Coins"
+  ],
+  [
+   700,
+   "45 Coins",
+   "Ultra Box",
+   "35 Coins"
+  ],
+  [
+   700,
+   "45 Coins",
+   "85 Coins",
+   "35 Coins"
+  ],
+  [
+   700,
+   "45 Coins",
+   "85 Coins",
+   "35 Coins"
+  ],
+  [
+   700,
+   "45 Coins",
+   "85 Coins",
+   "35 Coins"
+  ],
+  [
+   700,
+   "45 Coins",
+   "85 Coins",
+   "35 Coins"
+  ],
+  [
+   700,
+   "Ultra Box",
+   "Solar PIP",
+   "Aurora PIP"
+  ]
+ ],
+ "purchases": false
+}

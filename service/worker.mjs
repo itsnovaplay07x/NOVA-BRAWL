@@ -1,3 +1,4 @@
+import {season} from "./season.mjs";
 import {profile} from "./profile.mjs";
 import * as pay from "./sandbox.mjs";
 import {economy} from "./economy.mjs";
@@ -42,13 +43,14 @@ export async function handle(req,e){
   if(!path.startsWith(prefix))return fail("not_found",404);
   const op=path.slice(prefix.length);
   if(["checkout","webhook"].includes(op))return pay.external(req,e,op,rules=>reserve(e.DB,Math.floor(Date.now()/1000),rules));
-  if(req.method!=="POST"||!["profile","wallet","purchase","payment","send","verify","refresh","logout","me","revoke-all"].includes(op))return fail("not_found",404);
-  if(!req.headers.get("content-type")?.startsWith("application/json")||Number(req.headers.get("content-length"))>2048||!req.body)return fail("invalid");
-  const reader=req.body.getReader(), bytes=new Uint8Array(2048);
+  if(req.method!=="POST"||!["season","profile","wallet","purchase","payment","send","verify","refresh","logout","me","revoke-all"].includes(op))return fail("not_found",404);
+  const limit=op==="season"&&e.PASS_STAGE==="isolated"?196608:2048;
+  if(!req.headers.get("content-type")?.startsWith("application/json")||Number(req.headers.get("content-length"))>limit||!req.body)return fail("invalid");
+  const reader=req.body.getReader(), bytes=new Uint8Array(limit);
   let count=0,b;
   while(true){
     const {done,value}=await reader.read();if(done)break;
-    if(count+value.length>2048)return fail("invalid");
+    if(count+value.length>limit)return fail("invalid");
     bytes.set(value,count);count+=value.length;
   }
   try{b=JSON.parse(new TextDecoder().decode(bytes.subarray(0,count)))}catch{return fail("invalid")}
@@ -63,15 +65,17 @@ export async function handle(req,e){
     if(!/^Bearer [a-f0-9]{64}$/.test(header))return null;
     return q("SELECT s.sid,s.uid,a.email FROM sessions s JOIN accounts a ON a.uid=s.uid WHERE access=? AND game=? AND access_exp>? AND expires>?",await mac("access",header.slice(7)),game,now,now).first();
   }
-  if(["profile","wallet","purchase","payment"].includes(op)){
+  if(["season","profile","wallet","purchase","payment"].includes(op)){
     const s=await identity(); if(!s)return fail("unauthorized",401);
     if(!await quota([["wallet:"+s.uid,60,30]]))return fail("limited",429,60);
+    if(op==="season"){const a=await season(e,s.uid,b,now);return json(a,a.error?409:200)}
     if(op==="profile")return e.PROFILE_SYNC==="enabled"?profile(db,s.uid,b,json,fail):fail("not_found",404);
     if(op==="payment"){
       if(!await quota([["qa:payment:"+s.uid,60,12]]))return fail("limited",429);
       return pay.payment(e,s.uid,b);
     }
     const result=await economy(db,s.uid,b,now,op);
+    if(result.test_wallet&&e.PASS_STAGE==="isolated"&&e.PASS_CONFIG)result.pass_config=JSON.parse(e.PASS_CONFIG);
     if(e.PROFILE_SYNC==="enabled")result.profile_sync=true;
     if(result.items){
       const active=result.test_wallet&&pay.enabled(e);
@@ -136,6 +140,7 @@ export async function handle(req,e){
 export default {
   async fetch(req,e){try{return await handle(req,e)}catch{return fail("unavailable",503)}},
   async scheduled(_,e){
+    if(e.PASS_STAGE==="isolated"&&e.PASS_CONFIG){const c=JSON.parse(e.PASS_CONFIG);const slot=await e.DB.prepare("SELECT uid FROM brawl_qa_slot").first();if(slot)await season(e,slot.uid,{id:c.id,action:"read"},Math.floor(Date.now()/1000))}
     await pay.sweep(e);
     const now=Math.floor(Date.now()/1000);
     await e.DB.batch(["limits WHERE until","sessions WHERE expires","challenges WHERE expires"].map(t=>e.DB.prepare("DELETE FROM "+t+"<=?").bind(now)));

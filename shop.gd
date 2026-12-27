@@ -149,6 +149,7 @@ func apply(d):
 		a.data[flag]=wallet.claims.has(flag)
 	a.data.skin=a.data.skin or wallet.claims.has("avatar")
 	a.data.used=wallet.used.map(func(x):return int(x.substr(4)))
+	a.season_ui.wallet(d)
 	a.passport.enabled=d.get("profile_sync",false)
 	if a.passport.enabled:a.passport.sync()
 func received(result,code,_headers,body):

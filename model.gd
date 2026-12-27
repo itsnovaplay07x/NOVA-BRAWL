@@ -122,7 +122,7 @@ func bind_actor():
 		mesh.lod_bias=.34 if prototype else 1.5
 
 func display(i,skin=false):
-	if index==i and premium==skin:return
+	if index==i and int(premium)==int(skin):return
 	if body:body.visible=false
 	premium=skin
 	index=i
@@ -143,6 +143,11 @@ func display(i,skin=false):
 			m.set_shader_parameter("tint",base.albedo_color)
 			m.set_shader_parameter("accent",Color(PALETTE[i] if skin else R.COLORS[i]))
 			m.set_shader_parameter("shine",[.012,.10,.16,.022,.035][i])
+			if int(skin)>1:
+				var hue=["ff6822","30ceff","e85aff"][int(skin)-2]
+				m.set_shader_parameter("accent",Color(hue))
+				m.set_shader_parameter("shine",.43)
+				m.set_shader_parameter("solar",1.0)
 			m.set_shader_parameter("protect_face",i==0)
 			m.set_shader_parameter("skin",1. if skin and not ((i==0 and j==1) or (i==4 and j==1)) else 0.)
 			suit.set_surface_override_material(j,m)

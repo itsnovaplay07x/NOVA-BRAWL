@@ -146,7 +146,7 @@ func build(a,s):
 	var original=a.hero.index
 	var original_style=a.hero.premium
 	for b in s.actors:
-		var premium=b.id==0 and a.shop.equipped(b.k)
+		var premium=a.season_ui.style(b.k) if b.id==0 else false
 		a.hero.display(b.k,premium)
 		var model=a.Hero.new()
 		model.index=b.k

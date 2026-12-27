@@ -1,0 +1,76 @@
+Tier,XP step,XP cumulative,Free,Pass additional,Plus additional
+1,200,200,Comet Icon,Solar Icon,Aurora Glow
+2,200,400,20 Coins,35 Coins,10 Coins
+3,200,600,20 Coins,35 Coins,10 Coins
+4,200,800,20 Coins,35 Coins,10 Coins
+5,200,1000,20 Coins,Ultra Box,10 Coins
+6,200,1200,20 Coins,35 Coins,10 Coins
+7,200,1400,20 Coins,35 Coins,10 Coins
+8,200,1600,20 Coins,35 Coins,10 Coins
+9,200,1800,20 Coins,35 Coins,10 Coins
+10,200,2000,Nova Box,5 Gems,Nova Box
+11,300,2300,25 Coins,45 Coins,15 Coins
+12,300,2600,25 Coins,45 Coins,15 Coins
+13,300,2900,25 Coins,45 Coins,15 Coins
+14,300,3200,25 Coins,45 Coins,15 Coins
+15,300,3500,25 Coins,Ultra Box,Aurora Icon
+16,300,3800,25 Coins,45 Coins,15 Coins
+17,300,4100,25 Coins,45 Coins,15 Coins
+18,300,4400,25 Coins,45 Coins,15 Coins
+19,300,4700,25 Coins,45 Coins,15 Coins
+20,300,5000,Nova Box,5 Gems,5 Gems
+21,400,5400,30 Coins,55 Coins,20 Coins
+22,400,5800,30 Coins,55 Coins,20 Coins
+23,400,6200,30 Coins,55 Coins,20 Coins
+24,400,6600,30 Coins,55 Coins,20 Coins
+25,400,7000,30 Coins,Sun Chaser,20 Coins
+26,400,7400,30 Coins,55 Coins,20 Coins
+27,400,7800,30 Coins,55 Coins,20 Coins
+28,400,8200,30 Coins,55 Coins,20 Coins
+29,400,8600,Sky Scout,55 Coins,20 Coins
+30,400,9000,Nova Box,5 Gems,Polar PIP
+31,500,9500,35 Coins,65 Coins,25 Coins
+32,500,10000,35 Coins,65 Coins,25 Coins
+33,500,10500,35 Coins,65 Coins,25 Coins
+34,500,11000,35 Coins,65 Coins,25 Coins
+35,500,11500,35 Coins,Ultra Box,25 Coins
+36,500,12000,35 Coins,65 Coins,25 Coins
+37,500,12500,35 Coins,65 Coins,25 Coins
+38,500,13000,35 Coins,65 Coins,25 Coins
+39,500,13500,35 Coins,65 Coins,25 Coins
+40,500,14000,Nova Box,5 Gems,5 Gems
+41,600,14600,40 Coins,75 Coins,30 Coins
+42,600,15200,40 Coins,75 Coins,30 Coins
+43,600,15800,40 Coins,75 Coins,30 Coins
+44,600,16400,40 Coins,75 Coins,30 Coins
+45,600,17000,40 Coins,Ultra Box,Light Rider
+46,600,17600,40 Coins,75 Coins,30 Coins
+47,600,18200,40 Coins,75 Coins,30 Coins
+48,600,18800,40 Coins,75 Coins,30 Coins
+49,600,19400,40 Coins,75 Coins,30 Coins
+50,600,20000,Nova Box,5 Gems,Nova Box
+51,700,20700,45 Coins,85 Coins,35 Coins
+52,700,21400,45 Coins,85 Coins,35 Coins
+53,700,22100,45 Coins,85 Coins,35 Coins
+54,700,22800,45 Coins,85 Coins,35 Coins
+55,700,23500,45 Coins,Ultra Box,35 Coins
+56,700,24200,45 Coins,85 Coins,35 Coins
+57,700,24900,45 Coins,85 Coins,35 Coins
+58,700,25600,45 Coins,85 Coins,35 Coins
+59,700,26300,45 Coins,85 Coins,35 Coins
+60,700,27000,Ultra Box,Solar PIP,Aurora PIP
+Free,Direct Coins,Gems,Nova boxes,Ultra boxes,Coins incl. boxes
+Total,1705,0,5,1,4155
+Pass inclusive,Direct Coins,Gems,Nova boxes,Ultra boxes,Coins incl. boxes
+Total,4550,25,5,6,11750
+Plus inclusive,Direct Coins,Gems,Nova boxes,Ultra boxes,Coins incl. boxes
+Total,5710,35,7,6,13510
+Approved design,Fixed boxes,Nova 300 Coins,Ultra 950 Coins,Zero Gems
+30 days,Bonus 2800 XP,100 Coins,100 Coins,Nova Box,repeat
+daily,Play 3 matches,play,3,150
+daily,Win once,win,1,150
+weekly,Deal 80000 damage,damage,80000,650
+weekly,Heal 3000 HP,heal,3000,400
+season,Play PIP 20 times,pip,20,900
+season,Play Gem Battle 15 times,mine,15,900
+premium,Win 15 matches,win,15,1000

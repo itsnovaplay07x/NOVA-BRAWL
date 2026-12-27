@@ -53,7 +53,9 @@ func route(e):
 		elif fingers.has(id):
 			var i=fingers[id]
 			if not edit and i in [1,2] and not e.canceled and not active[i].cancel:
-				v.s.fire(v.me,direction(i),i==2)
+				var aim=direction(i)
+				if v.tracking:v.trace.append([v.frames,i,aim.x,aim.y])
+				v.s.fire(v.me,aim,i==2)
 				v.events()
 			fingers.erase(id)
 			active.erase(i)

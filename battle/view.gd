@@ -31,12 +31,18 @@ var panel
 var watch
 var tape=[]
 var room={}
+var trace=[]
+var frames=0
+var previous=Vector2.ZERO
+var tracking=false
+var ticket=""
 func setup(app,editing):
 	a=app
 	editor=editing
 	room=a.hub.room if not editor else {}
 	s=Match.new(0 if editor else room.get("mode",a.data.mode),R.NAMES.find(a.data.hero),a.data.roster[a.data.hero].power,room.get("skill",a.data.get("difficulty",1)),a.data.player,room.get("map",{}))
 	me=s.actors[0]
+	if not editing and room.is_empty():tracking=a.season_ui.begin(self)
 	controls=preload("res://battle/controls.gd").new(self)
 	saved=a.cam.transform
 	saved_rim=a.rim
@@ -136,6 +142,7 @@ func back():
 func result():
 	if state=="results":return
 	a.hub.record(self)
+	if tracking:a.season_ui.finish(self)
 	clear()
 	state="results"
 	shade()
@@ -259,6 +266,11 @@ func _process(dt):
 		emote-=dt
 		while accumulator>=STEP:
 			accumulator-=STEP
+			if tracking:
+				if me.move!=previous:
+					trace.append([frames,0,me.move.x,me.move.y])
+					previous=me.move
+				frames+=1
 			s.step(STEP)
 			if state=="fight" and s.elapsed>=tape.size()*.25:
 				a.hub.capture(self)
