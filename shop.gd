@@ -48,7 +48,7 @@ func confirm_order():
 		return
 	if payment_busy or busy:return
 	if not connected or not a.data.get("test_wallet",false):
-		a.toast("Sync the test wallet first")
+		a.toast("Waiting for wallet")
 		return
 	if a.data.has("razor_order"):
 		var previous=a.data.razor_order
@@ -83,7 +83,7 @@ func payment_response(result,code,body):
 		if code==404 and method=="check" and a.data.get("razor_order",{}).get("creating",false):
 			a.data.erase("razor_order")
 			a.save()
-		a.toast("Test order unverified • Sync to retry")
+		a.toast("Test order unverified • Retrying automatically")
 		return
 	var status=str(d.status)
 	if status in ["creating","pending"]:
@@ -112,7 +112,7 @@ func _ready():
 	add_child(request)
 	request.request_completed.connect(received)
 	pending=a.data.get("pending",{})
-	if a.session:sync.call_deferred()
+
 func equipped(i):
 	return a.data.get("equipped",[]).has(i)
 func sync():
@@ -120,14 +120,15 @@ func sync():
 	if not a.session:
 		a.toast("Connect to NOVA ID to use your wallet.")
 		return
-	busy=true
-	var op="wallet" if pending.is_empty() else "purchase"
-	var err=request.request("https://nova-pass-061-stage.parshuram843121.workers.dev/"+op,["Content-Type: application/json","Authorization: Bearer "+a.session.access],HTTPClient.METHOD_POST,JSON.stringify(pending))
-	if err!=OK:offline()
+	if pending.is_empty():
+		a.cloud.invalidate(true)
+	else:
+		busy=true
+		a.cloud.schedule("purchase",pending)
 func offline():
 	connected=false
 	busy=false
-	a.toast("Wallet offline • Sync to retry safely")
+	a.toast("Wallet offline • Retrying automatically")
 func apply(d):
 	stock=d.items
 	revision=int(d.revision)
@@ -152,7 +153,7 @@ func apply(d):
 	a.data.used=wallet.used.map(func(x):return int(x.substr(4)))
 	a.season_ui.wallet(d)
 	a.passport.enabled=d.get("profile_sync",false)
-	if a.passport.enabled:a.passport.sync()
+
 func received(result,code,_headers,body):
 	if code==403:
 		busy=false
@@ -209,9 +210,7 @@ func record(i):
 		if not mode_queue.has(i):mode_queue.append(i)
 	elif connected:buy("mode"+str(i))
 func buy(sku):
-	if a.session:
-		a.toast("Store disabled in Pass QA")
-		return
+
 	if busy:
 		a.toast("Sync in progress")
 		return
@@ -305,9 +304,9 @@ func list():
 		b.modulate.a=0
 		b.create_tween().tween_property(b,"modulate:a",1.,.22+i*.03)
 	scroll.set_deferred("scroll_horizontal",offset)
-	if items.is_empty():a.label(a.page,"Sync with NOVA ID for today’s offers",80,302,1120,80,33)
+	if items.is_empty():a.label(a.page,"Waiting for today’s offers",80,302,1120,80,33)
 	timer=a.label(a.page,"",28,637,922,57,21,"ffeaab")
-	a.button("SYNC",1026,636,211,57,a.mint,refresh,22)
+
 func inspect(x):
 	if is_instance_valid(scroll):offset=scroll.scroll_horizontal
 	chosen=x
@@ -421,8 +420,8 @@ func route(e):
 func _process(dt):
 	if is_instance_valid(timer):
 		var t=maxi(0,int((end_ms-Time.get_ticks_msec())/1000.))
-		timer.text="Syncing…" if busy else ("Offline • Sync required" if not connected else ("Offers reset in %02d:%02d:%02d UTC"%[t/3600,t/60%60,t%60] if tab<2 else "Swipe to browse  •  "+(("TEST MODE • No real funds" if stock.any(func(x):return x.has("paise")) else "Payments disabled") if tab==4 else "Cosmetic and fixed rewards only")))
-		if t==0 and connected and not busy:sync()
+		timer.text="Syncing…" if busy else ("Offline • Reconnecting" if not connected else ("Offers reset in %02d:%02d:%02d UTC"%[t/3600,t/60%60,t%60] if tab<2 else "Swipe to browse  •  "+(("TEST MODE • No real funds" if stock.any(func(x):return x.has("paise")) else "Payments disabled") if tab==4 else "Cosmetic and fixed rewards only")))
+		if t==0 and connected and not busy:a.cloud.invalidate()
 	if finger!=-1 or not is_instance_valid(scroll) or abs(slide)<5:return
 	subpixel+=slide*dt
 	scroll.scroll_horizontal+=int(subpixel)

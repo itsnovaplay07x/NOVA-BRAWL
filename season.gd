@@ -9,7 +9,6 @@ var cfg
 var state={xp=0,plan=0,active=false,taken=[],bonus=0,progress=[]}
 var enabled=false
 var stamp=0
-var http=HTTPRequest.new()
 var busy=false
 var request={}
 var match_view
@@ -38,9 +37,6 @@ var offset=-1
 func _ready():
 	a=get_parent()
 	cfg=JSON.parse_string(FileAccess.get_file_as_string("res://season.json"))
-	add_child(http)
-	http.timeout=25
-	http.request_completed.connect(receive)
 func wallet(d):
 	if not d.has("pass_config") or not d.get("test_wallet",false):
 		enabled=false
@@ -52,7 +48,7 @@ func wallet(d):
 		stamp=0
 		state={xp=0,plan=0,active=false,taken=[],bonus=0,progress=[]}
 		if a.data.get("pass_pending",{}).get("id","")!=cfg.id:a.data.erase("pass_pending")
-	if not busy and (stamp==0 or a.data.has("pass_pending")):refresh()
+
 func owned(x):return x in a.data.get("cosmetics",[])
 func style(i):
 	var skin=a.data.get("sky_skin","")
@@ -74,41 +70,37 @@ func send(b):
 				a.toast("Storage unavailable")
 				return
 	busy=true
-	if http.request("https://nova-pass-061-stage.parshuram843121.workers.dev/"+"season",["Content-Type: application/json","Authorization: Bearer "+a.session.access],HTTPClient.METHOD_POST,JSON.stringify(b))!=OK:
-		busy=false
-		a.toast("Offline • Sync to retry")
+	a.cloud.schedule("season",b)
 func receive(result,code,_headers,body):
 	busy=false
 	if result!=OK or code in [401,429] or code>=500:
-		a.toast("Pass offline • Sync to retry")
+		a.toast("Pass offline • Reconnecting")
 		return
 	var d=JSON.parse_string(body.get_string_from_utf8())
 	if not d is Dictionary:return
 	if d.get("error")=="stale":
-		a.toast("Wallet changed • Sync to retry")
+		a.cloud.invalidate(true)
 		return
 	a.data.erase("pass_pending")
 	if code==202 or d.get("error")=="verifying":
 		state.verifying=true
 		a.save()
-		a.toast("Replay queued • SYNC in NOVA Pass before next match")
+		a.cloud.invalidate()
 		return
 	if code!=200 or d.get("id")!=cfg.id:
 		a.save()
 		a.toast("Pass request declined • Refresh")
 		return
+	if d.has("balance"):
+		a.shop.apply(d.balance)
+		d.erase("balance")
 	state=d
 	state.taken=d.taken.map(func(x):return int(x))
 	stamp=Time.get_ticks_msec()
 	a.data.cosmetics=d.unlocks
 	a.save()
 	if request.action=="begin" and is_instance_valid(match_view) and d.has("ticket"):match_view.ticket=d.ticket
-	if request.action!="begin" and (d.awards.size() or d.get("replay",false) or request.action=="read"):
-		if not a.shop.busy:
-			a.shop.sync()
-			if a.shop.busy:
-				await a.shop.request.request_completed
-				await get_tree().process_frame
+
 	if a.history.back() in PAGES:
 		if is_instance_valid(scroll) and request.action!="read":offset=scroll.scroll_horizontal
 		a.show_page()
@@ -134,7 +126,7 @@ func activate(plan):
 		send({action="activate",plan=plan,id=cfg.id})
 func begin(v):
 	if state.get("verifying",false):
-		a.toast("Previous replay pending • SYNC in Pass")
+		a.toast("Previous replay under review")
 		return false
 	if not enabled or not state.active or busy or a.data.has("pass_pending"):return false
 	match_view=v
@@ -273,8 +265,8 @@ func track():
 	a.button("NOVA PASS",319,111,230,50,a.violet if plus else a.yellow,toggle.bind(false),24)
 	rainbow=a.button("PASS PLUS",568,111,236,50,a.violet if not plus else "d146de",toggle.bind(true),24)
 	text(p,["FREE PASS","PASS ACTIVE","PLUS ACTIVE"][int(state.plan)],827,109,207,55,21,"a3ffda")
-	if enabled:a.button("SYNC",1076,111,168,50,a.cyan,refresh,23)
-	else:text(p,"COMING SOON",1040,109,232,54,22,"ffe981")
+
+	if not enabled:text(p,"COMING SOON",1040,109,232,54,22,"ffe981")
 	scroll=a.place(ScrollContainer.new(),p,313,176,948,433)
 	scroll.mouse_filter=Control.MOUSE_FILTER_STOP
 	scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED

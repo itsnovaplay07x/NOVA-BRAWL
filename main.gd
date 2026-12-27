@@ -1,6 +1,7 @@
 extends Node3D
 const R=preload("res://roster.gd")
 var library=preload("res://collection.gd").new()
+var cloud=preload("res://global_sync.gd").new()
 var shop=preload("res://shop.gd").new()
 var session
 var season_ui=preload("res://season.gd").new()
@@ -73,6 +74,7 @@ func _ready():
 	add_child(hub)
 	add_child(season_ui)
 	add_child(shop)
+	add_child(cloud)
 	library.a=self
 	add_child(library)
 	ui.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -263,10 +265,7 @@ func back():
 		show_page()
 	elif OS.has_feature("android"):get_tree().quit()
 func go(n):
-	if n=="Shop":
-		toast("Pass QA • Shop disabled")
-		return
-	if n=="Shop" and session and not shop.connected:shop.sync()
+	if session and n in ["Shop","Profile","Brawlers","Season","Quests","Season Quests","Passes"]:cloud.invalidate()
 	if n=="Brawlers":library.reset()
 	history.append(n)
 	show_page()
@@ -320,7 +319,7 @@ func toast(msg):
 	tw.tween_property(notice,"modulate:a",0.,.18)
 	tw.tween_callback(notice.queue_free)
 func home():
-	if data.get("test_wallet",false):label(page,"PASS QA • STAGING",690,85,369,35,19,"ffed89")
+	if data.get("test_wallet",false):label(page,"QA • STAGING",690,85,369,35,19,"ffed89")
 	var b=tile(28,25,248,67,navy,go.bind("Profile"),"Profile")
 	pic(b,season_ui.avatar(),-8,-10,87)
 	label(b,data.player,71,0,166,35,26)

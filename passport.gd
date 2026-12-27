@@ -13,7 +13,6 @@ var card
 var editor
 var tag=""
 var stats
-var http=HTTPRequest.new()
 var enabled=false
 var pending=false
 var conflict
@@ -26,9 +25,6 @@ func setup():
 	Record.init(a.data)
 	stats=a.data.stats
 	if a.session and "uid" in a.session:tag=Record.tag(a.session.uid)
-	http.timeout=8
-	add_child(http)
-	http.request_completed.connect(response)
 func available():
 	return [true,stats.total>0,stats.wins.reduce(sum,0)>0,stats.kills>=10,stats.best>=3,owned().size()==5]
 func sum(x,y):return x+y
@@ -319,7 +315,8 @@ func sync():
 	sent=snapshot() if a.data.get("profile_dirty",false) else null
 	var payload={revision=a.data.get("profile_rev",0)}
 	if sent:payload.snapshot=sent
-	pending=http.request(a.session.URL+"profile",["Content-Type: application/json","Authorization: Bearer "+a.session.access],HTTPClient.METHOD_POST,JSON.stringify(payload))==OK
+	pending=true
+	a.cloud.schedule("profile",payload)
 func response(result,code,_h,body):
 	pending=false
 	if result!=OK or code not in [200,409]:return

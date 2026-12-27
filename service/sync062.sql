@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS brawl_profiles (uid TEXT PRIMARY KEY REFERENCES brawl_qa_slot(uid) ON DELETE CASCADE, revision INTEGER NOT NULL, snapshot TEXT NOT NULL);

@@ -1,5 +1,6 @@
+import {delta} from './delta.mjs'
 import {season,validate} from './season.mjs'
-import {initial} from './economy.mjs'
+import {initial,economy} from './economy.mjs'
 const reply=(x,status=200)=>Response.json(x,{status,headers:{'Cache-Control':'no-store'}})
 const bad=(error,status=400)=>reply({error},status)
 const hash=async text=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text))),n=>n.toString(16).padStart(2,'0')).join('')
@@ -41,7 +42,7 @@ async function main(req,e){
   const job=await e.DB.prepare('SELECT id,payload FROM replays ORDER BY submitted LIMIT 1').first()
   return reply(job?{id:job.id,payload:JSON.parse(job.payload)}:{})
  }
- if(!['/wallet','/season'].includes(path))return bad('disabled',403)
+ if(!['/wallet','/season','/profile','/purchase','/sync'].includes(path))return bad('disabled',403)
  const ip=await hash((req.headers.get('CF-Connecting-IP')||'local')+Math.floor(now/60))
  const limit=await stmt(e.DB,'INSERT INTO throttle(k,n) VALUES(?,1) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n',ip).first()
  if(limit.n>45)return bad('rate',429)
@@ -49,6 +50,7 @@ async function main(req,e){
  if(!uid)return bad('unauthorized',401)
  const q=(s,...v)=>stmt(e.DB,s,...v)
  if(!await q('SELECT 1 FROM brawl_qa_slot WHERE uid=? AND enabled=1',uid).first())return bad('qa_only',403)
+ if(['/sync','/profile','/purchase'].includes(path))return delta(e,uid,path,b,now,cfg,end)
  await q('INSERT OR IGNORE INTO brawl_qa_wallet(uid,state) VALUES(?,?)',uid,JSON.stringify({...initial(),power:[1,1,1,1,1]})).run()
  const job=await q('SELECT id FROM replays WHERE uid=?',uid).first()
  if(path==='/wallet'){
@@ -71,6 +73,10 @@ async function main(req,e){
  if(activate&&(Object.keys(b).sort().join(',')!=='action,id,nonce,plan'||![1,2].includes(b.plan)||now>=end))return bad('invalid')
  const result=await season(e,uid,b,now,activate)
  if(result.error)return bad(result.error,409)
+ if(['claim','all'].includes(b.action)){
+  const wallet=await economy(e.DB,uid,{},now,'wallet')
+  result.balance={...wallet,pass_config:cfg,profile_sync:true}
+ }
  return reply({...result,verifying:!!job})
 }
 export default {

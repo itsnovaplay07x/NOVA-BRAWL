@@ -184,6 +184,7 @@ func record(v):
 	preload("res://record.gd").add(a.data,rows[0])
 	a.save()
 	a.passport.sync()
+	if a.session:a.cloud.invalidate()
 func logs(n):
 	var rows=a.data.get("matches041",[])
 	var tv=n=="NOVA TV"
