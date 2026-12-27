@@ -140,6 +140,7 @@ func apply(d):
 	a.data.coins=int(wallet.coins)
 	a.data.gems=int(wallet.gems)
 	a.data.equipped=wallet.equipped.map(func(x):return int(x))
+	a.data.suits=wallet.skins.duplicate()
 	a.data.cloud_power=wallet.power.map(func(x):return int(x))
 	for k in 5:
 		var item=a.data.roster[R.NAMES[k]]
@@ -148,6 +149,8 @@ func apply(d):
 		a.data[flag]=wallet.claims.has(flag)
 	a.data.skin=a.data.skin or wallet.claims.has("avatar")
 	a.data.used=wallet.used.map(func(x):return int(x.substr(4)))
+	a.passport.enabled=d.get("profile_sync",false)
+	if a.passport.enabled:a.passport.sync()
 func received(result,code,_headers,body):
 	busy=false
 	if payment_busy:

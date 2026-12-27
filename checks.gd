@@ -51,6 +51,7 @@ func run():
 	assert(app.data.coins==0)
 	app.back()
 	press("Profile")
+	press("CUSTOMIZE")
 	app.edit.text="Orbit"
 	for a in ["fox","crown"]:press(a)
 	press("SAVE PROFILE")

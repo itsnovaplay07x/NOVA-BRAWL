@@ -3,6 +3,7 @@ const R=preload("res://roster.gd")
 var library=preload("res://collection.gd").new()
 var shop=preload("res://shop.gd").new()
 var session
+var passport=preload("res://passport.gd").new()
 var battle
 var hub=preload("res://hub.gd").new()
 var arena
@@ -64,6 +65,9 @@ func _ready():
 			data.review=data.coins>0 or data.gems>0 or data.legacy_levels!=[1,0,0,0,0]
 			data.legacy_coins=data.coins
 			data.legacy_gems=data.gems
+	passport.a=self
+	add_child(passport)
+	passport.setup()
 	hub.a=self
 	add_child(hub)
 	add_child(shop)
@@ -199,6 +203,9 @@ func end_spin(id,canceled):
 func _input(event):
 	if session is Node and session.get("boot")!=null:return
 	if hub.opened:return
+	if history.back()=="Profile" and passport.route(event):
+		get_viewport().set_input_as_handled()
+		return
 	if hub.route(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -369,6 +376,9 @@ func show_page():
 	if n=="Home":
 		home()
 		return
+	if n in ["Profile","Customize","Share"]:
+		passport.render(n)
+		return
 	if not hero.visible and n!="Reveal":
 		var shade=place(ColorRect.new(),page,-1500,-900,4300,2600)
 		shade.color=Color("181051cd")
@@ -409,12 +419,6 @@ func choose(i):
 	save()
 	back()
 	sound("pick")
-func rename_player(index):
-	var value=edit.text.strip_edges()
-	if value!="":data.player=value
-	data.avatar=index
-	save()
-	show_page()
 func toggle_music():
 	if data.music>0:
 		data.last_music=data.music
@@ -439,23 +443,6 @@ func details(n):
 				b.scale=Vector2.ONE*.82
 				b.create_tween().tween_property(b,"scale",Vector2.ONE,.19+i*.025).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			label(page,"OFFLINE   •   Choose a mode, then press PLAY to face bots",0,636,1280,56,26)
-		"Profile":
-			var b=tile(214,149,852,438,navy)
-			pic(b,avatars[data.avatar],61,48,175)
-			label(b,"LEVEL "+str(data.level),33,222,235,63,37,"ffce25",true)
-			label(b,str(data.xp)+" XP    •    "+str(data.cups)+" trophies",20,286,260,51,24)
-			edit=place(LineEdit.new(),b,308,57,465,74)
-			edit.mouse_filter=Control.MOUSE_FILTER_STOP
-			edit.max_length=10
-			edit.add_theme_font_override("font",font)
-			edit.add_theme_font_size_override("font_size",34)
-			edit.text=data.player
-			edit.text_submitted.connect(func(_v):rename_player(data.avatar))
-			for i in avatars.size():
-				if i==2 and not data.skin:continue
-				var pick=tile(526+i*125,324,109,103,yellow if i==data.avatar else violet,rename_player.bind(i),avatars[i])
-				pic(pick,avatars[i],10,4,89)
-			button("SAVE PROFILE",536,472,436,77,mint,rename_player.bind(data.avatar))
 		"Controls":
 			tile(244,155,792,450,navy)
 			button("EDIT CONTROLS",375,197,530,86,mint,go.bind("Editor"),39)

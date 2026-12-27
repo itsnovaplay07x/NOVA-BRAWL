@@ -1,0 +1,13 @@
+# NOVA BRAWL 0.5.0 | Private test
+Use Godot 4.7.2, export templates for this exact version and the existing Android toolchain. Run native/prepare.sh for the vault and audio focus classes. After Android export, run python native/tools/black_splash.py exported.apk unsigned.apk and zipalign -P 16 -f 4 unsigned.apk aligned.apk. Sign aligned.apk using the original release keystore outside the source tree. Confirm APK v2/v3 certificate, version 11 and alignment. Signing secrets are intentionally excluded.
+
+## Profile data
+Only offline AI results are counted. The initial import covers the retained local battle history (up to 12 results). No progression, rank or economy changes. Trophy best starts at first observation. The power badge is the actual brawler power level. Trophy Road uses 100-trophy display intervals only. Public QR is a plain text snapshot, not a sign-in or web lookup. Public tags use 96 bits from the account-specific digest. No server collision registry is active. Name rules use a character allowlist, length check and a limited denylist, not comprehensive moderation.
+
+Profile backup and conflicting versions are saved within the account-specific ConfigFile under recovery, subject to normal app data removal. The player chooses a complete snapshot on conflict. Keep a copy of the save before any manual restoration. Recover only the profile fields from the selected backup, never wallet values. Offline statistics are not verified competitive data.
+
+## Local tests
+Use a fresh XDG_DATA_HOME for native/tools/profile_test.gd with godot --headless -s. The QR sample goes to user://qr.png. In service run npm ci and node profile_test.mjs for a disposable Worker with local D1, temporary sessions and two client save files in one process. No outbound services needed. Native scripts are outside the APK.
+
+## Cloud rollout is gated
+No migration or deployment is authorized. Production lacks the new capability and the client stays local. Before any approved rollout, export the database to an encrypted independent backup and verify restoration on a separate isolated database. Test service/profile.sql there first. The Worker supports PROFILE_SYNC=enabled only after schema creation. Scope is private display settings and offline summaries at POST /v1/nova-brawl/profile. The authenticated session supplies the owner. The client checks favorite, skin, avatar and badge eligibility at use time. The service accepts no inventory or wallet fields. Wallet sync advertises capability. Retry on wallet refresh or next sign-in after connectivity loss. Disable the flag to roll back without deleting stored snapshots.

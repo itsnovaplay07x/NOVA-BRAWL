@@ -1,3 +1,4 @@
+import {profile} from "./profile.mjs";
 import * as pay from "./sandbox.mjs";
 import {economy} from "./economy.mjs";
 const game="nova-brawl", prefix="/v1/"+game+"/";
@@ -41,7 +42,7 @@ export async function handle(req,e){
   if(!path.startsWith(prefix))return fail("not_found",404);
   const op=path.slice(prefix.length);
   if(["checkout","webhook"].includes(op))return pay.external(req,e,op,rules=>reserve(e.DB,Math.floor(Date.now()/1000),rules));
-  if(req.method!=="POST"||!["wallet","purchase","payment","send","verify","refresh","logout","me","revoke-all"].includes(op))return fail("not_found",404);
+  if(req.method!=="POST"||!["profile","wallet","purchase","payment","send","verify","refresh","logout","me","revoke-all"].includes(op))return fail("not_found",404);
   if(!req.headers.get("content-type")?.startsWith("application/json")||Number(req.headers.get("content-length"))>2048||!req.body)return fail("invalid");
   const reader=req.body.getReader(), bytes=new Uint8Array(2048);
   let count=0,b;
@@ -62,14 +63,16 @@ export async function handle(req,e){
     if(!/^Bearer [a-f0-9]{64}$/.test(header))return null;
     return q("SELECT s.sid,s.uid,a.email FROM sessions s JOIN accounts a ON a.uid=s.uid WHERE access=? AND game=? AND access_exp>? AND expires>?",await mac("access",header.slice(7)),game,now,now).first();
   }
-  if(["wallet","purchase","payment"].includes(op)){
+  if(["profile","wallet","purchase","payment"].includes(op)){
     const s=await identity(); if(!s)return fail("unauthorized",401);
     if(!await quota([["wallet:"+s.uid,60,30]]))return fail("limited",429,60);
+    if(op==="profile")return e.PROFILE_SYNC==="enabled"?profile(db,s.uid,b,json,fail):fail("not_found",404);
     if(op==="payment"){
       if(!await quota([["qa:payment:"+s.uid,60,12]]))return fail("limited",429);
       return pay.payment(e,s.uid,b);
     }
     const result=await economy(db,s.uid,b,now,op);
+    if(e.PROFILE_SYNC==="enabled")result.profile_sync=true;
     if(result.items){
       const active=result.test_wallet&&pay.enabled(e);
       result.items.push(...pay.catalog(active));

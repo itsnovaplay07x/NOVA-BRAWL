@@ -169,6 +169,8 @@ func capture(v):
 	for b in v.s.actors:frame.append_array(PackedFloat32Array([b.p.x,b.p.y,b.hp/float(b.cap)]))
 	v.tape.append(frame)
 func record(v):
+	if v.has_meta("logged"):return
+	v.set_meta("logged",true)
 	var s=v.s
 	var rows=a.data.get("matches041",[])
 	rows.push_front({mode=s.mode,title=v.room.get("title",Maps.NAMES[s.mode]),hero=a.data.hero,kills=v.me.kills,deaths=v.me.deaths,
@@ -179,7 +181,9 @@ func record(v):
 		rows[3].tape=[]
 		rows[3].custom={}
 	a.data.matches041=rows
+	preload("res://record.gd").add(a.data,rows[0])
 	a.save()
+	a.passport.sync()
 func logs(n):
 	var rows=a.data.get("matches041",[])
 	var tv=n=="NOVA TV"
