@@ -205,9 +205,7 @@ func reset_layout():
 	toolbar()
 func store_layout():
 	a.data.controls=controls.config.duplicate(true)
-	a.data.layout_dirty=true
 	if a.save():
-		if a.session:a.cloud.push_layout()
 		leave()
 	else:a.toast("Unable to save layout.")
 func trial():

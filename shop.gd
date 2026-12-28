@@ -32,79 +32,11 @@ var slide=0.0
 var last_ms=0
 var subpixel=0.
 var orders=[]
-var payment_busy=false
-var method=""
-var checkout_open=false
-var recovery_done=false
-func _notification(what):
-	if what==NOTIFICATION_APPLICATION_RESUMED and checkout_open:
-		checkout_open=false
-		check_order.call_deferred()
-func check_order():
-	if a.data.has("razor_order"):pay("check",a.data.razor_order.id)
 func confirm_order():
-	if not chosen.get("checkout",false):
-		buy(chosen.sku)
+	if chosen.get("checkout",false) or chosen.has("paise") or chosen.get("disabled",false):
+		a.toast("Payments disabled")
 		return
-	if payment_busy or busy:return
-	if not connected or not a.data.get("test_wallet",false):
-		a.toast("Waiting for wallet")
-		return
-	if a.data.has("razor_order"):
-		var previous=a.data.razor_order
-		if previous.sku!=chosen.sku:
-			a.toast("Check your previous test order in History")
-			return
-		pay("create" if previous.get("creating",false) else "resume",previous.id)
-		return
-	var id=Crypto.new().generate_random_bytes(16).hex_encode()
-	a.data.razor_order={id=id,sku=chosen.sku,creating=true}
-	if not a.save():
-		a.data.erase("razor_order")
-		a.toast("Cannot save test order")
-		return
-	pay("create",id)
-func pay(action,id):
-	if a.session:return
-	if payment_busy or busy or not a.session or not a.data.get("test_wallet",false):return
-	var body={action=action,id=id}
-	if action=="create":body.sku=a.data.razor_order.sku
-	method=action
-	payment_busy=true
-	busy=true
-	var err=request.request("https://nova-pass-061-stage.parshuram843121.workers.dev/"+"payment",["Content-Type: application/json","Authorization: Bearer "+a.session.access],HTTPClient.METHOD_POST,JSON.stringify(body))
-	if err!=OK:
-		payment_busy=false
-		offline()
-func payment_response(result,code,body):
-	payment_busy=false
-	var d=JSON.parse_string(body.get_string_from_utf8()) if result==HTTPRequest.RESULT_SUCCESS else null
-	if code!=200 or not d is Dictionary or not d.has("status"):
-		if code==404 and method=="check" and a.data.get("razor_order",{}).get("creating",false):
-			a.data.erase("razor_order")
-			a.save()
-		a.toast("Test order unverified • Retrying automatically")
-		return
-	var status=str(d.status)
-	if status in ["creating","pending"]:
-		if a.data.has("razor_order"):a.data.razor_order.creating=status=="creating"
-	else:a.data.erase("razor_order")
-	a.save()
-	if a.history.back()=="Order" and chosen.get("checkout",false) and status!="creating":
-		a.history.pop_back()
-		a.show_page()
-	if method in ["create","resume"] and d.has("ticket") and status=="pending":
-		checkout_open=OS.shell_open("https://nova-pass-061-stage.parshuram843121.workers.dev/"+"checkout#"+d.ticket)==OK
-		if not checkout_open:a.toast("Browser unavailable • use History")
-	else:a.toast("TEST MODE • "+status.replace("_"," ").to_upper())
-	sync()
-func refresh():
-	if a.data.has("razor_order") and a.data.get("test_wallet",false) and connected:check_order()
-	else:sync()
-func resume_order(o):
-	a.data.razor_order={id=o.id,sku=o.sku,creating=o.status=="creating"}
-	a.save()
-	pay("resume",o.id)
+	buy(chosen.sku)
 func _ready():
 	a=get_parent()
 	stock=JSON.parse_string(FileAccess.get_file_as_string("res://stock.json"))
@@ -131,12 +63,16 @@ func offline():
 	a.toast("Wallet offline • Retrying automatically")
 func apply(d):
 	stock=d.items
+	for item in stock:
+		if item.has("paise") or item.get("checkout",false):
+			item.disabled=true
+			item.checkout=false
 	revision=int(d.revision)
 	wallet=d.wallet
 	a.data.test_wallet=d.get("test_wallet",false)
 	wallet.skins=wallet.skins.map(func(x):return int(x))
 	logs=d.history
-	orders=d.get("orders",[])
+	orders=[]
 	end_ms=Time.get_ticks_msec()+int((d.expires-d.now)*1000)
 	connected=true
 	a.data.coins=int(wallet.coins)
@@ -158,12 +94,9 @@ func received(result,code,_headers,body):
 	if code==403:
 		busy=false
 		connected=false
-		a.toast("QA account required • Switch in NOVA ID")
+		a.toast("Account access denied")
 		return
 	busy=false
-	if payment_busy:
-		payment_response(result,code,body)
-		return
 	if result!=HTTPRequest.RESULT_SUCCESS or code in [401,429] or code>=500:
 		offline()
 		return
@@ -191,20 +124,8 @@ func received(result,code,_headers,body):
 	elif n=="Confirm" and sku.begins_with("level"):a.history.pop_back()
 	if a.hub.opened:a.hub.redraw_balance=true
 	if not a.hub.opened and n in PAGES+["Home","Confirm","Season","Quests"]+R.NAMES and n!="Reveal":a.show_page()
-	if not recovery_done and a.data.get("test_wallet",false) and d.has("orders"):
-		recovery_done=true
-		if not a.data.has("razor_order"):
-			for o in orders:
-				if o.status in ["creating","pending"]:
-					a.data.razor_order={id=o.id,sku=o.sku,creating=o.status=="creating"}
-					a.save()
-					break
-		if a.data.has("razor_order"):
-			check_order.call_deferred()
-			return
 	if mode_queue.size():record(mode_queue.pop_front())
 func record(i):
-	if a.session:return
 	if not a.session or a.data.used.has(i):return
 	if busy:
 		if not mode_queue.has(i):mode_queue.append(i)
@@ -372,12 +293,6 @@ func ledger():
 	s.mouse_filter=Control.MOUSE_FILTER_STOP
 	var rows=a.place(Control.new(),s,0,0,1020,500)
 	rows.custom_minimum_size=Vector2(1010,(logs.size()+orders.size())*65+20)
-	for j in orders.size():
-		var o=orders[j]
-		a.label(rows,"TEST MODE  /  %s  /  %s  /  %s"%[o.sku,o.id.left(8),o.status],0,j*65,730,58,22)
-		if o.status in ["pending","creating"]:
-			var action=a.button("RESUME",755,6+j*65,215,47,a.cyan,resume_order.bind(o),19)
-			action.reparent(rows,false)
 	for i in logs.size():
 		var e=logs[i]
 		var date=Time.get_datetime_string_from_unix_time(int(e.at),true)

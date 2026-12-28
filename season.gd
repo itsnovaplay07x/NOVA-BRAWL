@@ -37,18 +37,9 @@ var offset=-1
 func _ready():
 	a=get_parent()
 	cfg=JSON.parse_string(FileAccess.get_file_as_string("res://season.json"))
-func wallet(d):
-	if not d.has("pass_config") or not d.get("test_wallet",false):
-		enabled=false
-		return
-	cfg=d.pass_config
-	enabled=true
-	a.data.cosmetics=d.wallet.get("unlocks",[])
-	if state.get("id",cfg.id)!=cfg.id:
-		stamp=0
-		state={xp=0,plan=0,active=false,taken=[],bonus=0,progress=[]}
-		if a.data.get("pass_pending",{}).get("id","")!=cfg.id:a.data.erase("pass_pending")
-
+func wallet(_d):
+	# No seasonal service is enabled on the production identity host.
+	enabled=false
 func owned(x):return x in a.data.get("cosmetics",[])
 func style(i):
 	var skin=a.data.get("sky_skin","")
@@ -121,9 +112,6 @@ func receive(result,code,_headers,body):
 			if is_instance_valid(a.notice):
 				a.notice.scale=Vector2.ONE*.65
 				a.notice.create_tween().tween_property(a.notice,"scale",Vector2.ONE,.3).set_trans(Tween.TRANS_BACK)
-func activate(plan):
-	if enabled and state.active and not busy and not a.data.has("pass_pending"):
-		send({action="activate",plan=plan,id=cfg.id})
 func begin(v):
 	if state.get("verifying",false):
 		a.toast("Previous replay under review")
@@ -353,9 +341,6 @@ func compare():
 		var benefits=["Includes Free + premium quests","11,750 Coins  •  25 Gems","Solar PIP  /  Solar icon","Sun Chaser title","5 Nova + 6 Ultra Boxes"] if not i else ["Everything in Pass + 20% XP","13,510 Coins  •  35 Gems","Aurora + Polar PIP","Glow, icon + Light Rider title","7 Nova + 6 Ultra Boxes"]
 		for j in 5:text(b,benefits[j],6,214+j*38,410,36,21)
 		text(b,"Total Coins include fixed boxes",0,406,422,32,17,"ffe8ac")
-		if enabled and state.active and state.plan<=i:
-			a.button("QA • ACTIVATE FREE OF CHARGE",x+20,584,381,58,a.cyan,activate.bind(i+1),18)
-			continue
 		var off=rect(b,20,450,381,58,"190f45")
 		text(off,"ACTIVE" if state.plan>i else "INR %d   /   COMING SOON"%cfg.prices[i],0,0,381,58,22)
 func quests():
@@ -371,7 +356,7 @@ func quests():
 		text(meter,"%d / %d"%[done,q[3]],0,0,255,36,19)
 		text(b,"PASS LOCK" if q[0]=="premium" and not state.plan else ("EARNED" if done>=q[3] else "+%d XP"%q[4]),869,0,270,54,22,"92ffcf")
 	text(a.page,"Verified matches only    •    70 XP per battle   /   100 per victory    •    Quest XP is automatic",50,612,1180,44,20)
-	text(a.page,"STAGING" if enabled else "PREVIEW   •   XP unavailable on this server",100,660,1080,41,19,"ffdd55")
+	text(a.page,"PREVIEW   •   XP unavailable on this server",100,660,1080,41,19,"ffdd55")
 func studio():
 	figure(265,96,750,512)
 	a.button("‹",95,301,106,100,a.violet,shift.bind(-1),63)

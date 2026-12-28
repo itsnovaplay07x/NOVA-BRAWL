@@ -196,6 +196,7 @@ func render(state):
 			words(uid,600,168,590,54,22,"59ffff")
 			action("BACK TO LOBBY",651,240,480,enter,"069f84")
 			action("SIGN OUT / SWITCH",651,338,480,logout)
+			action("DELETE NOVA ID",651,436,480,begin_delete,"bc365a")
 		"delete":
 			words("Permanently delete your ID and local profile?\nEnter your account email for a fresh code.",600,185,590,98,23)
 			field=put(LineEdit.new(),635,287,520,78)
@@ -371,7 +372,8 @@ func call_api(op,payload):
 		if background_refresh:
 			background_refresh=false
 			return
-		enter()
+		if FileAccess.file_exists(Profiles.LEGACY) and not FileAccess.file_exists(Profiles.path(uid)):render("migrate")
+		else:enter()
 func migrate():
 	if Profiles.claim(uid):enter()
 	else:message.text="Could not move your save. The old file is preserved."
@@ -388,7 +390,7 @@ func enter():
 		add_child(music)
 	lobby.session=self
 	lobby.audio=music
-	lobby.profile_path="user://qa061-"+uid+".cfg"
+	lobby.profile_path=Profiles.path(uid)
 	lobby.account_requested.connect(open_account.call_deferred)
 	add_child(lobby)
 func open_account():

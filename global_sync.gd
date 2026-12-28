@@ -1,7 +1,6 @@
 extends Node
 # One instance per authenticated lobby. No tokens or account data in static state.
 signal changed(feature:String)
-const URL="https://nova-sync-064-stage.parshuram843121.workers.dev/"
 var a
 var uid
 var http:HTTPRequest
@@ -29,11 +28,9 @@ func _ready():
 	http.request_completed.connect(done)
 	register("purchase",a.shop.received)
 	register("profile",a.passport.response)
-	register("layout",layout_done)
-	register("season",a.season_ui.receive)
-	register("sync",apply_delta)
+	register("wallet",apply_wallet)
 	a.shop.busy=true
-	schedule("sync",{})
+	schedule("wallet",{})
 func valid():
 	return is_inside_tree() and a.session and a.session.uid==uid and not a.is_queued_for_deletion()
 func schedule(feature,payload):
@@ -51,16 +48,15 @@ func _notification(what):
 		paused=false
 		retry_at=0
 		invalidate()
-func endpoint():return URL
+func endpoint():return a.session.URL
 func _process(_dt):
 	if paused or blocked or not valid() or current or Time.get_ticks_msec()<retry_at:return
 	var now=Time.get_ticks_msec()
 	if queue.is_empty() and now>=due and now-last>=1200 and (not is_instance_valid(a.battle) or a.season_ui.state.get("verifying",false)):
-		schedule("sync",{})
+		schedule("wallet",{})
 	if queue.is_empty():return
 	current=queue.pop_front()
-	if current.key=="sync":
-		current.body={cursor=cursor}
+	if current.key=="wallet":
 		last=now
 	var err=http.request(endpoint()+current.key,["Authorization: Bearer "+a.session.access,"Content-Type: application/json"],HTTPClient.METHOD_POST,JSON.stringify(current.body))
 	if err!=OK:retry(0)
@@ -84,80 +80,38 @@ func done(result,code,headers,body):
 	if code==403:
 		blocked=true
 		a.shop.busy=false
-		a.toast("QA access required • Switch NOVA ID")
+		a.toast("Account access denied • Check NOVA ID")
 		return
 	var job=current
 	current={}
 	failures=0
 	handlers[job.key].call(result,code,headers,body)
-	if job.key!="sync":
-		if job.key=="season" and (job.body.action=="finish" or code!=200):invalidate()
-
+	if job.key!="wallet":
 		if job.key=="purchase" and code!=200:invalidate(true)
 		changed.emit(job.key)
-func apply_delta(_result,code,_headers,body):
+func apply_wallet(_result,code,_headers,body):
 	var d=JSON.parse_string(body.get_string_from_utf8())
-	var s=a.season_ui
-	var p=a.passport
 	var w=a.shop
-	if code!=200 or not d.has("cursor"):
+	var p=a.passport
+	if code!=200 or not d.get("wallet") is Dictionary or not d.has_all(["revision","items","expires","now","history"]):
 		due=Time.get_ticks_msec()+10000
 		return
-	cursor=d.cursor
-	due=Time.get_ticks_msec()+(1600 if d.verifying else 45000)
-	if not d.has("wallet"):return
+	var new_cursor=str(d.revision)+"/"+str(d.expires)
+	due=Time.get_ticks_msec()+45000
+	if cursor==new_cursor and w.connected and w.pending.is_empty():return
+	cursor=new_cursor
 	w.apply(d)
-	if a.data.get("layout_dirty",false) or (d.lr==0 and a.data.has("controls")):push_layout()
-	elif d.lr>a.data.get("layout_rev",0):
-		var c=d.layout
-		c.pos=c.pos.map(func(p):return Vector2(p[0],p[1]))
-		a.data.controls=c
-		a.data.layout_rev=int(d.lr)
 	w.busy=false
-	if not s.busy:
-		s.state=d.season
-		s.state.verifying=d.verifying
-		s.state.taken=s.state.taken.map(func(x):return int(x))
-		s.stamp=Time.get_ticks_msec()
-	else:cursor=""
-	if not p.pending and p.conflict==null:
-		if a.data.get("profile_dirty",false):p.sync()
-		elif d.profile.revision>a.data.get("profile_rev",0):
-			p.sent=null
-			p.response(OK,200,[],JSON.stringify(d.profile).to_utf8_buffer())
 	a.save()
-	if not w.pending.is_empty() and not w.busy:w.sync()
-	if a.data.has("pass_pending") and not s.busy:s.refresh()
+	if not w.pending.is_empty():w.sync()
+	elif not w.mode_queue.is_empty():w.record(w.mode_queue.pop_front())
+	if p.enabled and not p.pending and p.conflict==null:p.sync()
 	if not a.hub.opened and not is_instance_valid(a.battle) and a.history.back() in ["Home","Season","Passes","Season Quests","Shop","Brawlers","Profile"]:
 		a.show_page()
-	changed.emit("sync")
+	changed.emit("wallet")
 
 func _exit_tree():
 	if http:http.cancel_request()
 	queue.clear()
 	current={}
 	handlers.clear()
-
-var sending_layout
-func push_layout():
-	if sending_layout!=null or not valid():return
-	sending_layout=a.data.controls.duplicate(true)
-	var body=sending_layout.duplicate(true)
-	body.merge(preload("res://battle/controls.gd").DEFAULT.duplicate(true))
-	body.pos=body.pos.map(func(p):return [p.x,p.y])
-	schedule("layout",{rev=a.data.get("layout_rev",0),layout=body})
-func layout_done(_result,code,_headers,body):
-	var reply=JSON.parse_string(body.get_string_from_utf8())
-	var different=sending_layout!=a.data.controls
-	sending_layout=null
-	if code==409:
-		a.data.layout_backup=a.data.controls.duplicate(true)
-		a.data.layout_rev=0
-		a.data.layout_dirty=false
-		invalidate(true)
-		a.toast("Layout changed on another device • local copy backed up")
-	elif code==200:
-		a.data.layout_rev=int(reply.rev)
-		a.data.layout_dirty=different
-		if different:push_layout()
-	a.save()
